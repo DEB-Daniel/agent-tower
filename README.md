@@ -7,6 +7,8 @@ Lila atmet sie, wenn Claude Code auf deine Freigabe wartet. Rot blitzt sie, wenn
 
 Ein Bausatz-Projekt aus dem Studiengang **Digital Engineering (DEB)** der Hochschule Esslingen: Elektronik, Embedded-Programmierung, Web-Schnittstellen und KI in einem Projekt, das man wirklich jeden Tag benutzt.
 
+Gebaut mit KI: Das Projekt entsteht zusammen mit Claude Code, sichtbar in den Commits. Wie wir es gestalten: [docs/GUIDELINES.md](docs/GUIDELINES.md).
+
 ## Lichtsprache
 
 | Licht | Bedeutung | Quelle |
