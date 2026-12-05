@@ -1,0 +1,69 @@
+import asyncio
+import json
+
+from fastapi.testclient import TestClient
+
+from agent_light.ai.analysis import analyze
+from agent_light.ai.logprep import extract
+from agent_light.ai.providers import Fake
+from agent_light.engine import Engine
+from agent_light.server import create_app
+from agent_light.sinks_discord import embed
+
+LOG = "\n".join(
+    [f"2026-12-05T10:00:{i:02d}.0000000Z \x1b[32mok\x1b[0m step {i}" for i in range(50)]
+    + ["2026-12-05T10:01:00.0000000Z FAILED tests/test_math.py::test_add - assert 3 == 4",
+       "E       assert 3 == 4"]
+    + [f"noise {i}" for i in range(20)])
+
+GOOD = json.dumps({"category": "test_failure", "confidence": 0.9, "summary": "test_add rechnet falsch.",
+                   "root_cause": "add() gibt a+b-1 zurück.", "failing_test": "tests/test_math.py::test_add",
+                   "suspected_files": ["src/math.py"], "fix_suggestion": "add() korrigieren.", "is_flaky": False})
+
+
+def test_extract_keeps_error_drops_noise():
+    out = extract(LOG)
+    assert "FAILED tests/test_math.py::test_add" in out
+    assert "\x1b[" not in out and "2026-12-05T" not in out
+    assert "step 0" not in out
+    assert len(out.splitlines()) < 20
+
+
+def test_analyze_retries_on_bad_json():
+    p = Fake(["Sorry, kein JSON", "```json\n" + GOOD + "\n```"])
+    a = asyncio.run(analyze(p, LOG, "CI @ main"))
+    assert a.category == "test_failure" and a.failing_test.endswith("test_add")
+    assert len(p.calls) == 2 and "ungültig" in p.calls[1]
+
+
+def test_analyze_gives_up_gracefully():
+    a = asyncio.run(analyze(Fake(["x", "y"]), LOG))
+    assert a.category == "unknown" and a.confidence == 0
+
+
+def test_flaky_category_sets_flag():
+    a = asyncio.run(analyze(Fake([GOOD.replace("test_failure", "flaky")]), LOG))
+    assert a.is_flaky
+
+
+def test_analyze_endpoint_sets_light_and_history():
+    fake = Fake([GOOD, GOOD.replace("test_failure", "flaky")])
+    c = TestClient(create_app(Engine(), token="", tick_s=0, provider=fake, repos=[]))
+    r = c.post("/analyze", json={"log": LOG, "repo": "linus/proj"})
+    assert r.json()["category"] == "test_failure"
+    assert c.get("/state").json()["frame"]["light"]["state"] == "ci_failed"
+    c.post("/analyze", json={"log": LOG, "repo": "linus/proj"})
+    assert "test_add" in fake.calls[1]          # Verlauf landet im zweiten Prompt
+    assert c.get("/state").json()["frame"]["light"]["state"] == "ci_flaky"
+
+
+def test_analyze_without_provider():
+    c = TestClient(create_app(Engine(), token="", tick_s=0, provider=None, repos=[]))
+    assert c.post("/analyze", json={"log": "x"}).status_code == 503
+
+
+def test_discord_embed_limits():
+    from agent_light.ai.analysis import Analysis
+    a = Analysis.model_validate_json(GOOD)
+    e = embed(a, "linus/proj", "https://x", "CI")["embeds"][0]
+    assert e["color"] == 0xFF1E1E and "linus/proj" in e["title"]

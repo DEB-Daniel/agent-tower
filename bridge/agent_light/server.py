@@ -4,6 +4,7 @@ Endpunkte
   POST /hooks/claude   rohes Claude-Code-Hook-JSON
   POST /events         generisches Event {"source","state","detail"} (z.B. aus Skripten/CI)
   POST /button         Taster simulieren {"press":"short|long"}
+  POST /analyze        CI-Log per KI analysieren (Demo/Eval)
   GET  /state          aktueller Frame + alle Quellen (Debug)
   WS   /ws             Geräte und Simulator: bekommen Frames, schicken hello/button
   GET  /               Web-Simulator
@@ -21,10 +22,14 @@ from fastapi import FastAPI, Header, HTTPException, WebSocket, WebSocketDisconne
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
+from . import sinks_discord
+from .ai import providers
+from .ai.analysis import Analysis, analyze
 from .engine import Engine
 from .sources import claude_hooks
+from .sources.github_poll import GitHubPoller, Run, fetch_failed_log
 
-log = logging.getLogger("agent_light")
+log_ = logging.getLogger("agent_light")
 SIM_DIR = Path(__file__).resolve().parents[2] / "simulator"
 
 
@@ -36,6 +41,43 @@ class EventIn(BaseModel):
 
 class ButtonIn(BaseModel):
     press: str = "short"
+
+
+class AnalyzeIn(BaseModel):
+    log: str
+    repo: str = "manual/test"
+    meta: str = ""
+
+
+class Analyst:
+    """Verbindet KI-Analyse, Licht, Verlauf (Flaky-Gedächtnis) und Discord."""
+
+    def __init__(self, engine: Engine, provider, webhook: str = ""):
+        self.engine, self.provider, self.webhook = engine, provider, webhook
+        self.history: dict[str, list[dict]] = {}
+        self.last: dict | None = None
+
+    def history_text(self, repo: str) -> str:
+        return "\n".join(f"- {h['category']}: {h['failing_test'] or '?'} ({h['summary']})"
+                         for h in self.history.get(repo, [])[-10:])
+
+    async def handle(self, repo: str, log: str, meta: str, url: str = "") -> Analysis | None:
+        if not self.provider:
+            return None
+        try:
+            a = await analyze(self.provider, log, meta, self.history_text(repo))
+        except Exception as e:
+            log_.warning("KI-Analyse fehlgeschlagen: %s", e)
+            return None
+        self.history.setdefault(repo, []).append(a.model_dump(include={"category", "failing_test", "summary"}))
+        self.last = {"repo": repo, **a.model_dump()}
+        self.engine.set(f"ci:{repo}", "ci_flaky" if a.is_flaky else "ci_failed", a.summary)
+        if self.webhook:
+            try:
+                await sinks_discord.post(self.webhook, sinks_discord.embed(a, repo, url, meta))
+            except Exception as e:
+                log_.warning("Discord: %s", e)
+        return a
 
 
 class Hub:
@@ -65,10 +107,24 @@ class Hub:
 
 
 def create_app(engine: Engine | None = None, token: str | None = None,
-               tick_s: float = 0.5) -> FastAPI:
+               tick_s: float = 0.5, provider="env", repos: list[str] | None = None) -> FastAPI:
     engine = engine or Engine()
     token = token if token is not None else os.environ.get("AGENT_LIGHT_TOKEN", "")
     hub = Hub(engine)
+    if provider == "env":
+        provider = providers.from_env()
+    gh_token = os.environ.get("GITHUB_TOKEN", "")
+    analyst = Analyst(engine, provider, os.environ.get("DISCORD_WEBHOOK_URL", ""))
+    if repos is None:
+        repos = [r.strip() for r in os.environ.get("AGENT_LIGHT_REPOS", "").split(",") if r.strip()]
+
+    async def on_failure(run: Run):
+        text = await fetch_failed_log(run, gh_token)
+        await analyst.handle(run.repo, text, f"{run.name} @ {run.branch} ({run.sha})", run.url)
+        await hub.push()
+
+    poller = GitHubPoller(repos, engine.set, on_failure, gh_token,
+                          interval_s=30 if gh_token else 90 * max(1, len(repos)))
 
     async def ticker():
         while True:
@@ -77,13 +133,15 @@ def create_app(engine: Engine | None = None, token: str | None = None,
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
-        task = asyncio.create_task(ticker()) if tick_s > 0 else None
+        tasks = [asyncio.create_task(ticker())] if tick_s > 0 else []
+        if repos:
+            tasks.append(asyncio.create_task(poller.run_forever()))
         yield
-        if task:
-            task.cancel()
+        for t in tasks:
+            t.cancel()
 
     app = FastAPI(title="Agent Light Bridge", lifespan=lifespan)
-    app.state.engine, app.state.hub = engine, hub
+    app.state.engine, app.state.hub, app.state.analyst = engine, hub, analyst
 
     def check(auth: str | None):
         if token and auth != f"Bearer {token}":
@@ -121,10 +179,22 @@ def create_app(engine: Engine | None = None, token: str | None = None,
         await hub.push()
         return {"ok": True, "result": res}
 
+    @app.post("/analyze")
+    async def analyze_log(body: AnalyzeIn, authorization: str | None = Header(None)):
+        """Log direkt analysieren (Demo ohne GitHub, Eval-Skript)."""
+        check(authorization)
+        if not analyst.provider:
+            raise HTTPException(503, "keine KI konfiguriert (AGENT_LIGHT_LLM)")
+        a = await analyst.handle(body.repo, body.log, body.meta)
+        await hub.push()
+        if a is None:
+            raise HTTPException(502, "KI nicht erreichbar")
+        return a.model_dump()
+
     @app.get("/state")
     async def state():
         return {"frame": engine.frame(), "sources": engine.snapshot(),
-                "devices": list(hub.devices.values())}
+                "devices": list(hub.devices.values()), "last_analysis": analyst.last}
 
     @app.websocket("/ws")
     async def ws(sock: WebSocket):

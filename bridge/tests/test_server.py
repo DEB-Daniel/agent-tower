@@ -5,7 +5,7 @@ from agent_light.server import create_app
 
 
 def client(token=""):
-    return TestClient(create_app(Engine(), token=token, tick_s=0))
+    return TestClient(create_app(Engine(), token=token, tick_s=0, provider=None, repos=[]))
 
 
 def hook(c, ev, sid="abc12345xyz", **kw):
