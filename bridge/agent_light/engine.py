@@ -7,8 +7,8 @@ mit der höchsten Priorität über alle Quellen (bei gleicher Prio: der neueste)
 from __future__ import annotations
 
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Callable
 
 from .states import LOOKS, light_dict
 
