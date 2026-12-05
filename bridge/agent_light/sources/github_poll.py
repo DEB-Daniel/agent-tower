@@ -49,6 +49,7 @@ class GitHubPoller:
     interval_s: float = 30
     client: httpx.AsyncClient | None = None
     _seen: dict[str, tuple[int, str]] = field(default_factory=dict)
+    _tasks: set = field(default_factory=set)  # Referenzen halten, sonst kann asyncio Tasks verwerfen
 
     def headers(self) -> dict:
         h = {"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28",
@@ -94,7 +95,9 @@ class GitHubPoller:
                 continue
             self.on_state(f"ci:{repo}", state, f"{run.name} @ {run.branch} ({run.sha})")
             if state == "ci_failed" and self.on_failure:
-                asyncio.create_task(self.on_failure(run))
+                t = asyncio.create_task(self.on_failure(run))
+                self._tasks.add(t)
+                t.add_done_callback(self._tasks.discard)
 
     async def run_forever(self) -> None:
         while True:

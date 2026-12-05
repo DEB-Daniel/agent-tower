@@ -47,7 +47,8 @@ static void readLight(JsonVariantConst j, Light& L) {
   }
   hexToRgb(j["color"] | "#2F6FD6", L);
   L.anim = parseAnim(j["anim"] | "solid");
-  L.period = max<uint16_t>(100, j["period_ms"] | 1000);
+  int period = j["period_ms"] | 1000;
+  L.period = period < 100 ? 100 : (period > 60000 ? 60000 : period);
   L.brightness = j["brightness"] | 0.05f;
 }
 

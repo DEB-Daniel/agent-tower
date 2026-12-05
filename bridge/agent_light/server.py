@@ -193,7 +193,7 @@ def create_app(engine: Engine | None = None, token: str | None = None,
 
     @app.get("/state")
     async def state():
-        return {"frame": engine.frame(), "sources": engine.snapshot(),
+        return {"frame": engine.frame(bump=False), "sources": engine.snapshot(),
                 "devices": list(hub.devices.values()), "last_analysis": analyst.last}
 
     @app.websocket("/ws")

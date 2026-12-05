@@ -72,8 +72,9 @@ class Engine:
               and (not self.focus or LOOKS[e.state].critical)]
         return sorted(es, key=lambda e: (LOOKS[e.state].priority, e.since), reverse=True)
 
-    def frame(self) -> dict:
-        self.seq += 1
+    def frame(self, bump: bool = True) -> dict:
+        if bump:
+            self.seq += 1
         ranked = self._ranked()
         top = ranked[0] if ranked else None
         light = light_dict(top.state if top else "idle")
