@@ -1,0 +1,172 @@
+// Agent Light Firmware: verbindet sich per WebSocket mit der Bridge und zeigt deren Zustand.
+// Die Logik (welcher Zustand gewinnt) liegt in der Bridge, das Gerät rendert nur.
+#include <Arduino.h>
+#include <ArduinoJson.h>
+#include <WebSocketsClient.h>
+#if defined(ESP32)
+  #include <WiFi.h>
+  #define DEVICE_NAME "esp32c3"
+#else
+  #include <ESP8266WiFi.h>
+  #define DEVICE_NAME "esp8266"
+#endif
+#include "config.h"
+#include "anim.h"
+#include "led_driver.h"
+
+#define FW_VERSION "0.1.0"
+#define MAX_AGENTS 8
+
+#ifdef LED_STRIP
+StripDriver driver;
+#else
+RgbPwmDriver driver;
+#endif
+
+WebSocketsClient ws;
+Light top, zoneAgent, zoneCi, agents[MAX_AGENTS];
+int agentCount = 0;
+bool connected = false;
+uint32_t lastSeen = 0;
+// Anzeige-Modus bei Streifen: 0 = alles eine Farbe, 1 = geteilt (Agent | CI), 2 = Segment pro Agent
+uint8_t mode = 1;
+
+// ---------- Frame lesen ----------
+static void hexToRgb(const char* h, Light& L) {
+  if (!h || h[0] != '#') return;
+  uint32_t v = strtoul(h + 1, nullptr, 16);
+  L.r = v >> 16; L.g = (v >> 8) & 255; L.b = v & 255;
+}
+
+static void readLight(JsonVariantConst j, Light& L) {
+  if (j.isNull()) return;
+  const char* st = j["state"] | "idle";
+  if (strcmp(st, L.state) != 0) {          // Zustand gewechselt: Animation neu starten
+    strlcpy(L.state, st, sizeof(L.state));
+    L.since = millis();
+  }
+  hexToRgb(j["color"] | "#2F6FD6", L);
+  L.anim = parseAnim(j["anim"] | "solid");
+  L.period = max<uint16_t>(100, j["period_ms"] | 1000);
+  L.brightness = j["brightness"] | 0.05f;
+}
+
+static void beep(const char* kind) {
+#if USE_BUZZER
+  if (!strcmp(kind, "chirp")) tone(PIN_BUZZER, 2600, 60);
+  else if (!strcmp(kind, "alarm")) tone(PIN_BUZZER, 880, 300);
+#else
+  (void)kind;
+#endif
+}
+
+static void onFrame(const uint8_t* payload, size_t len) {
+  JsonDocument doc;
+  if (deserializeJson(doc, payload, len)) return;
+  if (strcmp(doc["type"] | "", "frame") != 0) return;
+  char before[24];
+  strlcpy(before, top.state, sizeof(before));
+  readLight(doc["light"], top);
+  readLight(doc["zones"]["agent"], zoneAgent);
+  readLight(doc["zones"]["ci"], zoneCi);
+  JsonArrayConst arr = doc["agents"].as<JsonArrayConst>();
+  agentCount = 0;
+  for (JsonVariantConst a : arr) {
+    if (agentCount >= MAX_AGENTS) break;
+    readLight(a, agents[agentCount++]);
+  }
+  if (strcmp(before, top.state) != 0) beep(doc["sound"] | "none");
+  lastSeen = millis();
+}
+
+static void onWsEvent(WStype_t type, uint8_t* payload, size_t len) {
+  switch (type) {
+    case WStype_CONNECTED: {
+      connected = true;
+      JsonDocument hello;
+      hello["v"] = 1; hello["type"] = "hello"; hello["device"] = DEVICE_NAME;
+      hello["fw"] = FW_VERSION; hello["leds"] = driver.count();
+      hello["mode"] = driver.count() == 1 ? "single" : (mode == 2 ? "segments" : (mode == 1 ? "split" : "single"));
+      String s; serializeJson(hello, s); ws.sendTXT(s);
+      break;
+    }
+    case WStype_DISCONNECTED: connected = false; break;
+    case WStype_TEXT: onFrame(payload, len); break;
+    default: break;
+  }
+}
+
+// ---------- Taster: kurz = quittieren, 2 s = Fokus-Modus ----------
+static void sendButton(const char* press) {
+  if (!connected) return;
+  String s = String("{\"v\":1,\"type\":\"button\",\"press\":\"") + press + "\"}";
+  ws.sendTXT(s);
+}
+
+static void handleButton() {
+  static bool wasDown = false;
+  static uint32_t downAt = 0, lastChange = 0;
+  bool down = digitalRead(PIN_BUTTON) == LOW;   // INPUT_PULLUP: gedrückt = LOW
+  uint32_t now = millis();
+  if (down != wasDown && now - lastChange > 30) { // 30 ms Entprellung
+    lastChange = now;
+    wasDown = down;
+    if (down) downAt = now;
+    else sendButton(now - downAt >= 2000 ? "long" : "short");
+  }
+}
+
+// ---------- Rendern ----------
+static void paint(int i, const Light& L, uint32_t t, int idx, int n) {
+  float k = L.brightness * level(L, t, idx, n);
+  driver.set(i, gamma8(L.r / 255.f * k), gamma8(L.g / 255.f * k), gamma8(L.b / 255.f * k));
+}
+
+static void render() {
+  uint32_t t = millis();
+  Light offline;
+  bool isOffline = !connected || (t - lastSeen > 15000 && lastSeen != 0);
+  if (isOffline) {
+    offline.r = offline.g = offline.b = 255; offline.anim = BLINK; offline.period = 5000; offline.brightness = 0.3f;
+  }
+  int n = driver.count();
+  for (int i = 0; i < n; i++) {
+    if (isOffline || n == 1 || mode == 0) { paint(i, isOffline ? offline : top, t, i, n); continue; }
+    if (mode == 1) {                              // linke Hälfte Agents, rechte Hälfte CI
+      int half = n / 2;
+      if (i < half) paint(i, zoneAgent, t, i, half);
+      else paint(i, zoneCi, t, i - half, n - half);
+    } else {                                      // Segmente pro Agent, letzte LED = CI
+      if (i == n - 1) { paint(i, zoneCi, t, 0, 1); continue; }
+      if (agentCount == 0) { paint(i, zoneAgent, t, i, n - 1); continue; }
+      int seg = i * agentCount / (n - 1);
+      paint(i, agents[seg], t, i, n - 1);
+    }
+  }
+  driver.show();
+}
+
+void setup() {
+  Serial.begin(115200);
+  driver.begin();
+  pinMode(PIN_BUTTON, INPUT_PULLUP);
+  WiFi.mode(WIFI_STA);
+  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+  Serial.printf("\nAgent Light %s (%s), verbinde WLAN %s\n", FW_VERSION, DEVICE_NAME, WIFI_SSID);
+  String path = "/ws";
+  if (strlen(BRIDGE_TOKEN)) path += String("?token=") + BRIDGE_TOKEN;
+  ws.begin(BRIDGE_HOST, BRIDGE_PORT, path);
+  ws.onEvent(onWsEvent);
+  ws.setReconnectInterval(3000);
+  ws.enableHeartbeat(15000, 3000, 2);   // erkennt abgerissene Verbindungen
+}
+
+void loop() {
+  ws.loop();
+  handleButton();
+  static uint32_t lastRender = 0;
+  if (millis() - lastRender >= 20) {   // 50 Bilder pro Sekunde
+    lastRender = millis();
+    render();
+  }
+}
