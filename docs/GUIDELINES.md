@@ -38,3 +38,10 @@ Daraus folgt: **professionell, aber nie abschreckend.** Er soll in 30 Sekunden e
 - Issues, Branches, Pull Requests, CI mit Tests und Lint, wie im echten Team (siehe [CONTRIBUTING](../CONTRIBUTING.md)).
 - Wir zeigen offen, dass das Projekt mit KI gebaut wurde (Co-Author „Claude“ in den Commits). Genau das ist der Punkt: KI als Werkzeug im Engineering.
 - Code ist lesbar vor clever: kurze Funktionen, Kommentare erklären das *Warum*.
+
+## 8. Issues, PRs und Commits
+- Titel kurz und menschlich: „LED blinkt beim Start falsch“ statt Ticket-Kauderwelsch.
+- Kein Zahlensalat: keine IDs, Hashes oder Messwerte im Titel, Details gehören in den Text.
+- Jedes Issue hat eine kurze Checkliste. Erledigtes wird abgehakt, damit man den Fortschritt sieht.
+- Wer anfängt, schreibt einen Satz ins Issue („Ich bin dran“).
+- Jeder PR schließt sein Issue mit `Closes #…`. Das Board schiebt die Karte dann von selbst auf „Done“.
