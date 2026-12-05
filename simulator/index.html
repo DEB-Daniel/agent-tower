@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Agent Light Simulator</title>
+<style>
+:root{--bg:#0e0d11;--pan:#18161d;--line:#2b2832;--ink:#ecebf0;--mut:#9d99a6;--lila:#8B2BE2}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+main{max-width:900px;margin:0 auto;padding:24px 16px}
+h1{font-size:28px;margin:0 0 4px;letter-spacing:-.02em}
+.mut{color:var(--mut)}
+.stage{display:grid;place-items:center;gap:22px;padding:40px 0;background:#08070a;border-radius:16px;margin:18px 0}
+#led{width:120px;height:120px;border-radius:50%;background:#222}
+#strip{display:flex;gap:6px}
+#strip i{width:26px;height:26px;border-radius:6px;background:#222;display:block}
+#reason{font-family:ui-monospace,monospace;font-size:13px;color:var(--mut);min-height:1.5em}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+button,select{min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--pan);color:var(--ink);font:inherit;cursor:pointer}
+button:focus-visible,select:focus-visible{outline:3px solid var(--lila);outline-offset:2px}
+#btn{border-color:var(--lila)}
+#conn{font-size:13px}
+pre{background:var(--pan);border-radius:10px;padding:12px;overflow:auto;font-size:12px;max-height:260px}
+</style></head><body><main>
+<h1>Agent Light</h1>
+<div class="mut">Simulator: zeigt genau das, was die LED am ESP zeigen würde. <span id="conn">verbinde…</span></div>
+
+<div class="stage"><div id="led"></div><div id="strip"></div><div id="reason"></div></div>
+
+<div class="row">
+ <label class="mut" for="mode">Hardware:</label>
+ <select id="mode"><option value="single">1 RGB-LED</option><option value="split">Streifen 8, geteilt (Agent | CI)</option><option value="segments">Streifen 8, Segment pro Agent</option></select>
+ <button id="btn" title="Klick = kurz (quittieren), 2 s halten = lang (Fokus)">Taster</button>
+</div>
+<div class="mut">Testen ohne Claude Code:</div>
+<div class="row" id="demo"></div>
+<pre id="dbg"></pre>
+
+<script>{
+const $=id=>document.getElementById(id);
+const led=$('led'),strip=$('strip'),dbg=$('dbg'),reason=$('reason'),conn=$('conn'),mode=$('mode');
+const N=8;
+strip.innerHTML='<i></i>'.repeat(N);
+const px=[...strip.children];
+let frame=null,ws=null,t0=performance.now();
+
+// Gleiche Mathematik wie in der Firmware (firmware/src/anim.h): Helligkeitsfaktor 0..1
+function level(anim,t,period,i=0,n=1){
+ const p=(t%period)/period;
+ switch(anim){
+  case 'breathe':return 0.15+0.85*(0.5-0.5*Math.cos(2*Math.PI*p));
+  case 'blink':return p<0.5?1:0.15;
+  case 'double_flash':return (p<0.08||(p>0.16&&p<0.24))?1:(p<0.4?0.1:0.6);
+  case 'chase':{if(n===1)return 0.6+0.4*Math.sin(2*Math.PI*p);const pos=p*n,d=Math.min(Math.abs(i-pos),n-Math.abs(i-pos));return Math.max(0.15,1-d/2)}
+  case 'flash_then_dim':return (t-tChange)<period?1:0.3;
+  default:return 1;
+ }
+}
+let tChange=0,lastState='';
+function rgb(hex,k){const n=parseInt(hex.slice(1),16);return `rgb(${(n>>16&255)*k|0},${(n>>8&255)*k|0},${(n&255)*k|0})`}
+function paint(el,L,t,i,n){
+ const k=Math.max(0.03,L.brightness*level(L.anim,t,L.period_ms,i,n));
+ el.style.background=rgb(L.color,k);
+ el.style.boxShadow=`0 0 ${8+40*k}px ${rgb(L.color,k)}`;
+}
+function draw(){
+ const t=performance.now()-t0;
+ if(frame){
+  const m=mode.value;
+  paint(led,frame.light,t,0,1);
+  led.style.display=m==='single'?'':'none';strip.style.display=m==='single'?'none':'flex';
+  if(m==='split'){px.forEach((p,i)=>paint(p,i<N/2?frame.zones.agent:frame.zones.ci,t,i%(N/2),N/2))}
+  else if(m==='segments'){
+   const a=frame.agents.length?frame.agents:[frame.zones.agent];
+   const ci=frame.zones.ci;
+   px.forEach((p,i)=>{ if(i===N-1){paint(p,ci,t,0,1);return}
+     const seg=Math.floor(i*a.length/(N-1)); paint(p,a[seg],t,i,N-1)});
+  }
+ }
+ requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+
+function connect(){
+ const tok=new URLSearchParams(location.search).get('token');
+ ws=new WebSocket(`ws://${location.host}/ws${tok?'?token='+encodeURIComponent(tok):''}`);
+ ws.onopen=()=>{conn.textContent='verbunden';ws.send(JSON.stringify({v:1,type:'hello',device:'simulator',fw:'sim',leds:N,mode:mode.value}))};
+ ws.onclose=()=>{conn.textContent='getrennt, neuer Versuch…';frame={light:{state:'offline',color:'#FFFFFF',anim:'blink',period_ms:5000,brightness:.3},zones:{agent:{state:'offline',color:'#FFFFFF',anim:'blink',period_ms:5000,brightness:.3},ci:{state:'offline',color:'#FFFFFF',anim:'blink',period_ms:5000,brightness:.3}},agents:[]};setTimeout(connect,2000)};
+ ws.onmessage=e=>{const f=JSON.parse(e.data);if(f.type!=='frame')return;
+  if(f.light.state!==lastState){tChange=performance.now()-t0;lastState=f.light.state;if(f.sound!=='none')beep(f.sound)}
+  frame=f;reason.textContent=f.light.state+(f.reason?'  ·  '+f.reason:'')+(f.focus?'  ·  Fokus':'');dbg.textContent=JSON.stringify(f,null,1)};
+}
+connect();
+
+let ac=null;
+function beep(kind){try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=kind==='alarm'?440:1320;g.gain.value=.05;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+(kind==='alarm'?.35:.08))}catch(e){}}
+
+// Taster: kurz = quittieren, 2 s = Fokus
+let down=0;
+const btn=$('btn');
+btn.addEventListener('pointerdown',()=>down=performance.now());
+btn.addEventListener('pointerup',()=>{const press=performance.now()-down>=2000?'long':'short';ws&&ws.readyState===1&&ws.send(JSON.stringify({v:1,type:'button',press}))});
+btn.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();ws&&ws.send(JSON.stringify({v:1,type:'button',press:e.shiftKey?'long':'short'}))}});
+
+const D=[
+ ['Agent arbeitet','hook','UserPromptSubmit'],['Agent fragt','hook','PermissionRequest'],['Agent fertig','hook','Stop'],
+ ['2. Agent arbeitet','hook2','UserPromptSubmit'],['Build läuft','ev','ci_running'],['Build rot','ev','ci_failed'],['Build grün','ev','ci_passed'],['Flaky','ev','ci_flaky']];
+$('demo').innerHTML=D.map((d,i)=>`<button data-i="${i}">${d[0]}</button>`).join('');
+$('demo').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=D[+b.dataset.i];
+ const body=d[1]==='ev'?{source:'ci:demo/repo',state:d[2]}:{hook_event_name:d[2],session_id:d[1]==='hook2'?'demo-two':'demo-one',cwd:'/home/linus/'+(d[1]==='hook2'?'side-project':'agent-light')};
+ fetch(d[1]==='ev'?'/events':'/hooks/claude',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})});
+}</script>
+</main></body></html>

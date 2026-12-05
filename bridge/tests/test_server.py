@@ -1,0 +1,64 @@
+from fastapi.testclient import TestClient
+
+from agent_light.engine import Engine
+from agent_light.server import create_app
+
+
+def client(token=""):
+    return TestClient(create_app(Engine(), token=token, tick_s=0))
+
+
+def hook(c, ev, sid="abc12345xyz", **kw):
+    return c.post("/hooks/claude", json={"hook_event_name": ev, "session_id": sid,
+                                         "cwd": "/home/linus/proj", **kw})
+
+
+def test_claude_hook_flow():
+    c = client()
+    assert hook(c, "UserPromptSubmit").json()["light"] == "agent_working"
+    assert hook(c, "PermissionRequest").json()["light"] == "agent_waiting"
+    assert hook(c, "PostToolUse").json()["light"] == "agent_working"
+    assert hook(c, "Stop").json()["light"] == "agent_done"
+    assert hook(c, "SessionEnd").json()["light"] == "idle"
+
+
+def test_notification_waiting():
+    c = client()
+    r = hook(c, "Notification", notification_type="idle_prompt", message="Claude is waiting for your input")
+    assert r.json()["light"] == "agent_waiting"
+    assert hook(c, "Notification", message="something else").json()["ignored"] == "Notification"
+
+
+def test_unknown_event_ignored():
+    assert client().post("/hooks/claude", json={"hook_event_name": "Nope"}).json()["ignored"] == "Nope"
+
+
+def test_generic_event_and_validation():
+    c = client()
+    assert c.post("/events", json={"source": "ci:x", "state": "ci_running"}).json()["light"] == "ci_running"
+    assert c.post("/events", json={"source": "ci:x", "state": "party"}).status_code == 422
+
+
+def test_token_required():
+    c = client(token="s3cret")
+    assert hook(c, "Stop").status_code == 401
+    r = c.post("/hooks/claude", json={"hook_event_name": "Stop", "session_id": "a"},
+               headers={"Authorization": "Bearer s3cret"})
+    assert r.status_code == 200
+
+
+def test_websocket_frames_and_button():
+    c = client()
+    with c.websocket_connect("/ws") as ws:
+        assert ws.receive_json()["light"]["state"] == "idle"
+        ws.send_json({"v": 1, "type": "hello", "device": "esp32c3", "leds": 8, "mode": "single"})
+        hook(c, "PermissionRequest")
+        assert ws.receive_json()["light"]["state"] == "agent_waiting"
+        ws.send_json({"v": 1, "type": "button", "press": "short"})
+        assert ws.receive_json()["light"]["state"] == "agent_working"
+        assert c.get("/state").json()["devices"][0]["device"] == "esp32c3"
+
+
+def test_simulator_served():
+    r = client().get("/")
+    assert r.status_code == 200 and "Agent Light" in r.text
