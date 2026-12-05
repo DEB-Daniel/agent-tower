@@ -16,13 +16,18 @@ MAP: dict[str, str | None] = {
     "PostToolUse": "agent_working",
     "PostToolUseFailure": "agent_working",
     "SubagentStart": "agent_working",
+    "PostToolBatch": "agent_working",
+    "PermissionDenied": "agent_working",
     "PermissionRequest": "agent_waiting",
+    "Elicitation": "agent_waiting",
+    "ElicitationResult": "agent_working",
     "Stop": "agent_done",
     "StopFailure": "agent_error",
     "SessionEnd": None,
 }
 
-WAITING_NOTIFICATIONS = {"permission_prompt", "idle_prompt", "elicitation_dialog"}
+WAITING_NOTIFICATIONS = {"permission_prompt", "idle_prompt", "elicitation_dialog",
+                         "elicitation_url_dialog", "agent_needs_input"}
 
 
 def source_id(payload: dict, tool: str = "claude") -> str:

@@ -19,7 +19,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, Header, HTTPException, WebSocket, WebSocketDisconnect
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel
 
 from . import sinks_discord
@@ -151,16 +151,16 @@ def create_app(engine: Engine | None = None, token: str | None = None,
     async def claude_hook(payload: dict, authorization: str | None = Header(None)):
         check(authorization)
         state, known = claude_hooks.to_state(payload)
-        if not known:
-            return {"ok": True, "ignored": payload.get("hook_event_name")}
-        src = claude_hooks.source_id(payload)
-        if state is None:
-            engine.clear(src)
-        else:
-            engine.set(src, state, claude_hooks.label(payload))
-        f = await hub.push()
-        # Leere Antwort-Felder: Claude Code wird durch den Hook nicht beeinflusst
-        return {"ok": True, "light": f["light"]["state"]}
+        if known:
+            src = claude_hooks.source_id(payload)
+            if state is None:
+                engine.clear(src)
+            else:
+                engine.set(src, state, claude_hooks.label(payload))
+            await hub.push()
+        # Wichtig: leerer Body. Claude Code wertet einen JSON-Body als Hook-Entscheidung
+        # aus; wir wollen Claude nur beobachten, nie beeinflussen.
+        return Response(status_code=200)
 
     @app.post("/events")
     async def event(ev: EventIn, authorization: str | None = Header(None)):

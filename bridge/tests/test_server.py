@@ -9,28 +9,36 @@ def client(token=""):
 
 
 def hook(c, ev, sid="abc12345xyz", **kw):
-    return c.post("/hooks/claude", json={"hook_event_name": ev, "session_id": sid,
-                                         "cwd": "/home/linus/proj", **kw})
+    r = c.post("/hooks/claude", json={"hook_event_name": ev, "session_id": sid,
+                                      "cwd": "/home/linus/proj", **kw})
+    assert r.content == b"" or r.status_code != 200   # Claude Code erwartet leeren Body
+    return r
+
+
+def light(c):
+    return c.get("/state").json()["frame"]["light"]["state"]
 
 
 def test_claude_hook_flow():
     c = client()
-    assert hook(c, "UserPromptSubmit").json()["light"] == "agent_working"
-    assert hook(c, "PermissionRequest").json()["light"] == "agent_waiting"
-    assert hook(c, "PostToolUse").json()["light"] == "agent_working"
-    assert hook(c, "Stop").json()["light"] == "agent_done"
-    assert hook(c, "SessionEnd").json()["light"] == "idle"
+    for ev, want in [("UserPromptSubmit", "agent_working"), ("PermissionRequest", "agent_waiting"),
+                     ("PostToolUse", "agent_working"), ("Stop", "agent_done"), ("SessionEnd", "idle")]:
+        hook(c, ev)
+        assert light(c) == want, ev
 
 
 def test_notification_waiting():
     c = client()
-    r = hook(c, "Notification", notification_type="idle_prompt", message="Claude is waiting for your input")
-    assert r.json()["light"] == "agent_waiting"
-    assert hook(c, "Notification", message="something else").json()["ignored"] == "Notification"
+    hook(c, "Notification", notification_type="auth_success", message="ok")
+    assert light(c) == "idle"
+    hook(c, "Notification", notification_type="idle_prompt", message="Claude is waiting for your input")
+    assert light(c) == "agent_waiting"
 
 
 def test_unknown_event_ignored():
-    assert client().post("/hooks/claude", json={"hook_event_name": "Nope"}).json()["ignored"] == "Nope"
+    c = client()
+    assert c.post("/hooks/claude", json={"hook_event_name": "Nope"}).status_code == 200
+    assert light(c) == "idle"
 
 
 def test_generic_event_and_validation():
