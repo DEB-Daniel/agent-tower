@@ -11,7 +11,6 @@ Modellnamen ändern sich schnell: Standardwerte bei Bedarf per Variable übersch
 """
 from __future__ import annotations
 
-import json
 import os
 from typing import Protocol
 

@@ -168,7 +168,7 @@ def create_app(engine: Engine | None = None, token: str | None = None,
         try:
             engine.set(ev.source, ev.state, ev.detail)
         except ValueError as e:
-            raise HTTPException(422, str(e))
+            raise HTTPException(422, str(e)) from e
         f = await hub.push()
         return {"ok": True, "light": f["light"]["state"]}
 
