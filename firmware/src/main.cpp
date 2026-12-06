@@ -10,7 +10,12 @@
   #include <ESP8266WiFi.h>
   #define DEVICE_NAME "esp8266"
 #endif
+#if __has_include("config.h")
 #include "config.h"
+#else
+#warning "config.h fehlt: nutze config.example.h (cp src/config.example.h src/config.h)"
+#include "config.example.h"
+#endif
 #include "anim.h"
 #include "led_driver.h"
 
@@ -154,6 +159,7 @@ void setup() {
   Serial.begin(115200);
   driver.begin();
   pinMode(PIN_BUTTON, INPUT_PULLUP);
+  WiFi.persistent(false);               // WLAN-Daten nicht bei jedem Start in den Flash schreiben
   WiFi.mode(WIFI_STA);
   WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
   Serial.printf("\nAgent Light %s (%s), verbinde WLAN %s\n", FW_VERSION, DEVICE_NAME, WIFI_SSID);
@@ -167,6 +173,11 @@ void setup() {
 
 void loop() {
   ws.loop();
+  // Verbunden, aber 30 s keine Frames (Bridge hat uns verworfen): neu verbinden
+  if (connected && lastSeen != 0 && millis() - lastSeen > 30000) {
+    ws.disconnect();
+    lastSeen = millis();
+  }
   handleButton();
   static uint32_t lastRender = 0;
   if (millis() - lastRender >= 20) {   // 50 Bilder pro Sekunde

@@ -119,3 +119,38 @@ def test_websocket_on_real_server():
             await task
 
     asyncio.run(run())
+
+
+def test_non_ascii_token_is_rejected_cleanly():
+    import pytest
+    from starlette.websockets import WebSocketDisconnect as Gone
+
+    c = client(token="geheim")
+    with pytest.raises(Gone) as e, c.websocket_connect("/ws?token=geh%C3%A9im") as ws:
+        ws.receive_text()
+    assert e.value.code == 4401
+
+
+def test_hub_closes_hanging_device():
+    import asyncio
+
+    from agent_light.server import Hub
+
+    class Broken:
+        closed = False
+
+        async def send_text(self, msg):
+            raise RuntimeError("hängt")
+
+        async def close(self, code=1000):
+            self.closed = True
+
+    async def go():
+        hub = Hub(Engine())
+        ws = Broken()
+        hub.clients.add(ws)
+        await hub.push(force=True)
+        await asyncio.sleep(0.01)
+        return hub, ws
+    hub, ws = asyncio.run(go())
+    assert ws not in hub.clients and ws.closed

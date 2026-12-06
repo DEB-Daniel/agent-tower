@@ -65,3 +65,18 @@ def test_poll_transitions_and_failure_callback():
     assert [e[1] for e in events] == ["ci_running", "ci_failed"]
     assert events[0][0] == "ci:a/b"
     assert failures == [2]
+
+
+def test_red_on_start_is_shown_but_not_analyzed():
+    events, failures = [], []
+
+    async def on_failure(run):
+        failures.append(run)
+
+    async def go():
+        p = GitHubPoller(["a/b"], lambda *a: events.append(a[1]), on_failure=on_failure,
+                         client=mk_client([wr(9, "completed", "failure")]))
+        await p.poll_once()
+        await asyncio.sleep(0)
+    asyncio.run(go())
+    assert events == ["ci_failed"] and failures == []

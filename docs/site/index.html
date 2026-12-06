@@ -125,7 +125,7 @@ python -m agent_light</pre></li>
 </div></section>
 
 <script>{
-const L={agent_waiting:['#8B2BE2','breathe','Agent wartet auf dich',100,'wenn du antwortest oder quittierst'],ci_failed:['#FF1E1E','flash','Build fehlgeschlagen',90,'beim Quittieren oder nächsten Build'],agent_error:['#E0218A','blink','Agent abgestürzt',85,'nach 10 min'],ci_flaky:['#FF7A00','breathe','Test schlägt nur manchmal fehl',80,'nach 30 min'],ci_running:['#FFB000','pulse','Build läuft',60,'wenn der Build fertig ist'],agent_working:['#8B2BE2','dim','Agent arbeitet',50,'nach 15 min ohne Meldung'],agent_done:['#00E676','flash1','Agent fertig',40,'nach 8 s'],ci_passed:['#00E676','flash1','Tests bestanden',40,'nach 20 s'],idle:['#2F6FD6','idle','Nichts los',0,'–']};
+const L={agent_waiting:['#8B2BE2','breathe','Agent wartet auf dich',100,'wenn du antwortest oder quittierst'],ci_failed:['#FF1E1E','flash','Build fehlgeschlagen',90,'beim Quittieren oder nächsten Build'],agent_error:['#E0218A','blink','Agent abgestürzt',85,'nach 10 min'],ci_flaky:['#FF7A00','breathe','Test schlägt nur manchmal fehl',80,'beim Quittieren oder nächsten Build'],ci_running:['#FFB000','pulse','Build läuft',60,'wenn der Build fertig ist'],agent_working:['#8B2BE2','dim','Agent arbeitet',50,'nach 15 min ohne Meldung'],agent_done:['#00E676','flash1','Agent fertig',40,'nach 8 s'],ci_passed:['#00E676','flash1','Tests bestanden',40,'nach 20 s'],idle:['#2F6FD6','idle','Nichts los',0,'–']};
 document.getElementById('lt').innerHTML=Object.entries(L).map(([k,v])=>`<tr><td><span class="dot" style="background:${v[0]}"></span>${v[2]}</td><td><code>${k}</code></td><td>${v[3]}</td><td>${v[4]}</td></tr>`).join('');
 const R=['Claude Code','Bridge','KI / GitHub','LED'];
 const S=[
