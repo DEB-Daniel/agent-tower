@@ -4,6 +4,7 @@ Endpunkte
   POST /hooks/claude   rohes Claude-Code-Hook-JSON
   POST /events         generisches Event {"source","state","detail"} (z.B. aus Skripten/CI)
   POST /button         Taster simulieren {"press":"short|long"}
+  POST /demo           Messe-Demo abspielen
   POST /analyze        CI-Log per KI analysieren (Demo/Eval)
   GET  /state          aktueller Frame + alle Quellen (Debug)
   WS   /ws             Geräte und Simulator: bekommen Frames, schicken hello/button
@@ -23,9 +24,10 @@ from fastapi import FastAPI, Header, HTTPException, WebSocket, WebSocketDisconne
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel
 
-from . import sinks_discord
+from . import demo, sinks_discord
 from .ai import providers
 from .ai.analysis import Analysis, analyze
+from .ai.history import History
 from .engine import Engine
 from .sources import claude_hooks
 from .sources.github_poll import GitHubPoller, Run, fetch_failed_log
@@ -53,25 +55,21 @@ class AnalyzeIn(BaseModel):
 class Analyst:
     """Verbindet KI-Analyse, Licht, Verlauf (Flaky-Gedächtnis) und Discord."""
 
-    def __init__(self, engine: Engine, provider, webhook: str = ""):
+    def __init__(self, engine: Engine, provider, webhook: str = "", history: History | None = None):
         self.engine, self.provider, self.webhook = engine, provider, webhook
-        self.history: dict[str, list[dict]] = {}
+        self.history = history or History(":memory:")
         self.last: dict | None = None
-
-    def history_text(self, repo: str) -> str:
-        return "\n".join(f"- {h['category']}: {h['failing_test'] or '?'} ({h['summary']})"
-                         for h in self.history.get(repo, [])[-10:])
 
     async def handle(self, repo: str, log: str, meta: str, url: str = "",
                      still_current=lambda: True) -> Analysis | None:
         if not self.provider:
             return None
         try:
-            a = await analyze(self.provider, log, meta, self.history_text(repo))
+            a = await analyze(self.provider, log, meta, self.history.as_text(repo))
         except Exception as e:
             log_.warning("KI-Analyse fehlgeschlagen: %s", e)
             return None
-        self.history.setdefault(repo, []).append(a.model_dump(include={"category", "failing_test", "summary"}))
+        self.history.add(repo, a.category, a.failing_test, a.summary)
         self.last = {"repo": repo, **a.model_dump()}
         if still_current():  # inzwischen neuer Build? Dann Licht nicht mehr anfassen
             self.engine.set(f"ci:{repo}", "ci_flaky" if a.is_flaky else "ci_failed", a.summary)
@@ -120,7 +118,8 @@ def create_app(engine: Engine | None = None, token: str | None = None,
     if provider == "env":
         provider = providers.from_env()
     gh_token = os.environ.get("GITHUB_TOKEN", "")
-    analyst = Analyst(engine, provider, os.environ.get("DISCORD_WEBHOOK_URL", ""))
+    analyst = Analyst(engine, provider, os.environ.get("DISCORD_WEBHOOK_URL", ""),
+                      History(os.environ.get("AGENT_LIGHT_DB", ":memory:")))
     if repos is None:
         repos = [r.strip() for r in os.environ.get("AGENT_LIGHT_REPOS", "").split(",") if r.strip()]
 
@@ -195,6 +194,18 @@ def create_app(engine: Engine | None = None, token: str | None = None,
         res = engine.button(b.press)
         await hub.push()
         return {"ok": True, "result": res}
+
+    demo_task: dict = {}
+
+    @app.post("/demo")
+    async def start_demo(speed: float = 1.0, authorization: str | None = Header(None)):
+        """Spielt die Messe-Demo ab (läuft im Hintergrund, ca. 30 s)."""
+        check(authorization)
+        t = demo_task.get("t")
+        if t and not t.done():
+            return {"ok": True, "running": True}
+        demo_task["t"] = asyncio.create_task(demo.play(engine.set, hub.push, max(0.1, speed)))
+        return {"ok": True, "running": True, "steps": len(demo.STORY)}
 
     @app.post("/analyze")
     async def analyze_log(body: AnalyzeIn, authorization: str | None = Header(None)):

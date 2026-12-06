@@ -56,6 +56,8 @@ Claude Code verbinden: Inhalt von [`examples/claude-settings.json`](examples/cla
 
 Mit ESP-Gerät im WLAN: in `.env` ein `AGENT_LIGHT_TOKEN` setzen (nur Buchstaben und Ziffern). Ohne Token ist die Bridge aus Sicherheitsgründen nur auf deinem PC erreichbar. Das Token muss auch in der Shell gesetzt sein, aus der du Claude Code startest (`export AGENT_LIGHT_TOKEN=...`), und im Simulator hängst du `?token=...` an die Adresse.
 
+Bonus: Claude kann das Licht auch selbst steuern (MCP). Einmal `claude mcp add agent-light -- python -m agent_light.mcp_server` im Ordner `bridge/`, dann kann Claude dich mit lila Licht rufen, wenn es eine Entscheidung braucht.
+
 Kostenlose KI: [Ollama](https://ollama.com) installieren, `ollama pull qwen2.5:7b`, fertig. Kein API-Key nötig.
 
 Hardware: `firmware/src/config.example.h` nach `config.h` kopieren, WLAN und PC-IP eintragen, dann `pio run -e esp32c3 -t upload`.

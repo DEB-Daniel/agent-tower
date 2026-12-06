@@ -30,7 +30,8 @@ pre{background:var(--pan);border-radius:10px;padding:12px;overflow:auto;font-siz
  <select id="mode"><option value="single">1 RGB-LED</option><option value="split">Streifen 8, geteilt (Agent | CI)</option><option value="segments">Streifen 8, Segment pro Agent</option></select>
  <button id="btn" title="Klick = kurz (quittieren), 2 s halten = lang (Fokus)">Taster</button>
 </div>
-<div class="mut">Testen ohne Claude Code:</div>
+<div class="row"><button id="demoBtn">▶ Demo abspielen (30 s)</button></div>
+<div class="mut">Einzelne Zustände testen:</div>
 <div class="row" id="demo"></div>
 <pre id="dbg"></pre>
 
@@ -104,6 +105,7 @@ btn.addEventListener('pointerdown',()=>down=performance.now());
 btn.addEventListener('pointerup',()=>{const press=performance.now()-down>=2000?'long':'short';ws&&ws.readyState===1&&ws.send(JSON.stringify({v:1,type:'button',press}))});
 btn.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();ws&&ws.send(JSON.stringify({v:1,type:'button',press:e.shiftKey?'long':'short'}))}});
 
+$('demoBtn').addEventListener('click',()=>fetch('/demo',{method:'POST'}));
 const D=[
  ['Agent arbeitet','hook','UserPromptSubmit'],['Agent fragt','hook','PermissionRequest'],['Agent fertig','hook','Stop'],
  ['2. Agent arbeitet','hook2','UserPromptSubmit'],['Build läuft','ev','ci_running'],['Build rot','ev','ci_failed'],['Build grün','ev','ci_passed'],['Flaky','ev','ci_flaky']];
