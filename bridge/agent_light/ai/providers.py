@@ -45,7 +45,9 @@ class Gemini:
 
     def __init__(self):
         self.key = os.environ["GEMINI_API_KEY"]
-        self.model = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
+        # 2.5 Flash ist seit 1.12.2026 abgekündigt (Anfragen landen bei 3.5 Flash-Lite). 3.5 Flash-Lite:
+        # gratis im kostenlosen Kontingent, liefert JSON. Stärker, aber nur bis Ende 2026 gratis: gemini-3.8-flash
+        self.model = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite")
 
     async def complete(self, system, prompt, schema):
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{self.model}:generateContent"
