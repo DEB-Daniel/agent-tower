@@ -189,6 +189,26 @@ Wird das Board nicht gefunden:
 - **Upload hängt:** BOOT-Taste gedrückt halten, kurz RESET drücken, BOOT loslassen, nochmal hochladen.
 - Manche USB-Kabel laden nur und übertragen keine Daten. Anderes Kabel probieren.
 
+### Ohne ESP: Lampe, die du schon hast
+
+Kein Bastelteil zur Hand? Die Bridge kann auch vorhandene smarte Lampen ansteuern. Sie bekommen Farbe, Helligkeit und blinken oder atmen, wenn es wichtig ist.
+
+**WLED** (LED-Streifen oder -Ring mit der freien [WLED-Firmware](https://kno.wled.ge/)): IP-Adresse in `bridge/.env` eintragen, fertig.
+
+```
+AGENT_LIGHT_WLED=192.168.1.50
+```
+
+**Philips Hue:** Knopf auf der Hue Bridge drücken, dann innerhalb von 30 Sekunden im Ordner `bridge/`:
+
+```bash
+uv run python -m agent_light.sinks_lamps hue 192.168.1.20
+```
+
+Der Befehl gibt drei Zeilen für `.env` aus. Bei `AGENT_LIGHT_HUE_LIGHTS` die Nummer deiner Lampe eintragen. Hue kann nicht so schön atmen wie der Ring: Wartet dein Agent, pulsiert die Lampe 15 Sekunden lang und bleibt dann lila.
+
+> **Und Alexa / Echo Dot?** Geht leider nicht. Amazon lässt eigene Programme nicht an den Leuchtring.
+
 ## Geschafft, und jetzt?
 
 Du hast gerade Elektronik, Firmware, eine Web-Schnittstelle, CI und KI zu einem Gerät verbunden. Genau das ist **Digital Engineering**.

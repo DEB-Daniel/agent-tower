@@ -26,7 +26,7 @@ from fastapi import FastAPI, Header, HTTPException, Request, WebSocket, WebSocke
 from fastapi.responses import FileResponse, JSONResponse, Response
 from pydantic import BaseModel
 
-from . import demo, discovery, sinks_discord
+from . import demo, discovery, sinks_discord, sinks_lamps
 from .ai import providers
 from .ai.analysis import Analysis, analyze
 from .ai.history import History
@@ -109,6 +109,8 @@ class Hub:
         self.clients: set[WebSocket] = set()
         self.devices: dict[WebSocket, dict] = {}
         self._last: str = ""
+        self._tasks: set[asyncio.Task] = set()
+        self.lamps = None  # optionale smarte Lampen (sinks_lamps), bekommen nur das Hauptlicht
 
     def _frame_key(self, f: dict) -> str:
         return json.dumps({k: v for k, v in f.items() if k != "seq"}, sort_keys=True)
@@ -136,15 +138,21 @@ class Hub:
             self._last = key
             msg = json.dumps(f)
             await asyncio.gather(*(self._send(ws, msg) for ws in list(self.clients)))
+            if self.lamps:
+                t = asyncio.create_task(self.lamps.update(f["light"]))  # Lampen dürfen nicht bremsen
+                self._tasks.add(t)
+                t.add_done_callback(self._tasks.discard)
         return f
 
 
 def create_app(engine: Engine | None = None, token: str | None = None,
                tick_s: float = 0.5, provider="env", repos: list[str] | None = None,
-               pairing: Pairing | None = None, announce_port: int | None = None) -> FastAPI:
+               pairing: Pairing | None = None, announce_port: int | None = None,
+               lamps: sinks_lamps.Lamps | None = None) -> FastAPI:
     engine = engine or Engine()
     token = token if token is not None else os.environ.get("AGENT_LIGHT_TOKEN", "")
     hub = Hub(engine)
+    hub.lamps = lamps if lamps is not None else sinks_lamps.from_env()
     pairing = pairing or Pairing(os.environ.get("AGENT_LIGHT_DEVICES") or None)
     if provider == "env":
         provider = providers.from_env()
