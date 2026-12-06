@@ -105,8 +105,9 @@ Mit `"state":"idle"` geht es wieder aus. Alle Zustände stehen in [`states.py`](
    ```
 3. Bridge neu starten. Wird ein Build rot, holt die Bridge das Log, lässt es von der KI erklären und färbt das Licht rot (oder orange, wenn der Test nur manchmal fehlschlägt).
 4. Wie gut ist dein Modell? `uv run python -m agent_light.eval` prüft typische CI-Fehler und zeigt die Trefferquote.
+   Zum Vergleich, gemessen im Dezember 2026 auf einem Laptop mit 4-GB-Grafikkarte (RTX 3050 Ti): `qwen2.5:7b` erkennt 19 von 20 Fällen richtig und braucht etwa 20 Sekunden pro Log, beim ersten Mal rund eine Minute, weil das Modell erst geladen wird. Daneben lag es nur bei einer Race-Condition: Die hielt es für einen normalen Testfehler statt für „flaky“.
 
-> **Laptop zu schwach oder zu wenig Platz?** `qwen2.5:3b` braucht nur ca. 2 GB und ist schneller, trifft aber seltener. Oder du nimmst das kostenlose Kontingent von Google Gemini: Schlüssel bei [Google AI Studio](https://aistudio.google.com/apikey) holen und in `.env` `AGENT_LIGHT_LLM=gemini` und `GEMINI_API_KEY=...` eintragen. Dann gehen die Logs allerdings an Google.
+> **Laptop zu schwach oder zu wenig Platz?** `qwen2.5:3b` braucht nur ca. 2 GB und ist schneller, trifft aber seltener. Oder du nimmst das kostenlose Kontingent von Google Gemini: Schlüssel bei [Google AI Studio](https://aistudio.google.com/apikey) holen und in `.env` `AGENT_LIGHT_LLM=gemini` und `GEMINI_API_KEY=...` eintragen. Standard ist `gemini-3.5-flash-lite`, mit `GEMINI_MODEL=gemini-3.8-flash` nimmst du das stärkere Modell (gratis nur bis Ende 2026). Dann gehen die Logs allerdings an Google, und im kostenlosen Kontingent darf Google sie zum Verbessern seiner Produkte nutzen.
 >
 > **Kein eigenes Repo mit roten Builds?** Leg dir ein Test-Repo mit einem absichtlich kaputten Test an, oder probier die KI direkt mit `uv run python -m agent_light.eval` aus.
 
