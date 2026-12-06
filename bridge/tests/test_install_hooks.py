@@ -46,3 +46,15 @@ def test_gemini_install_uses_relay_and_keeps_foreign(tmp_path):
     assert removed == 7 and back == mine
     ih.main(["--gemini", "--project", str(tmp_path)])
     assert (tmp_path / ".gemini" / "settings.json").exists()
+
+
+def test_requirements_txt_matches_pyproject():
+    """Ohne uv installiert man aus requirements.txt: beide Listen müssen gleich bleiben."""
+    import re
+    import tomllib
+    root = Path(__file__).resolve().parents[2]
+    proj = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))["project"]["dependencies"]
+    req = [ln.strip() for ln in (root / "bridge" / "requirements.txt").read_text(encoding="utf-8").splitlines()
+           if ln.strip() and not ln.startswith("#")]
+    name = lambda d: re.split(r"[<>=\[ ]", d)[0].lower()  # noqa: E731
+    assert {name(d) for d in proj} <= {name(r) for r in req}

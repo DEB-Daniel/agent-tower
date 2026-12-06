@@ -15,7 +15,7 @@ In vier Schritten von „nichts“ zu „mein KI-Agent ruft mich mit Licht“, a
 
 Ohne Installation: die [Live-Demo](https://deb-daniel.github.io/agent-tower/simulator/) öffnen und auf „Demo abspielen“ klicken.
 
-Lokal mit Bridge: [Python 3.11 oder neuer](https://www.python.org/downloads/) installieren (Windows: „Add python.exe to PATH“ anhaken). Dann das Repo herunterladen, als [ZIP](https://github.com/DEB-Daniel/agent-tower/archive/refs/heads/main.zip) oder mit `git clone https://github.com/DEB-Daniel/agent-tower`, und starten:
+Lokal mit Bridge: [uv](https://docs.astral.sh/uv/getting-started/installation/) installieren (Windows: `winget install astral-sh.uv`), es holt sich Python selbst. Alternativ [Python 3.11 oder neuer](https://www.python.org/downloads/) (Windows: „Add python.exe to PATH“ anhaken). Dann das Repo herunterladen, als [ZIP](https://github.com/DEB-Daniel/agent-tower/archive/refs/heads/main.zip) oder mit `git clone https://github.com/DEB-Daniel/agent-tower`, und starten:
 
 - **Windows:** im entpackten Ordner auf `start.bat` doppelklicken
 - **Linux/macOS:** im Terminal im Ordner `sh start.sh`
@@ -23,6 +23,17 @@ Lokal mit Bridge: [Python 3.11 oder neuer](https://www.python.org/downloads/) in
 Beim ersten Mal wird eine Python-Umgebung eingerichtet (1 bis 2 Minuten), danach öffnet sich der Browser von selbst.
 
 <details><summary>Lieber von Hand?</summary>
+
+Mit uv:
+
+```bash
+cd agent-tower
+uv sync
+cd bridge
+uv run agent-light
+```
+
+Ohne uv:
 
 ```bash
 cd agent-tower/bridge

@@ -13,11 +13,13 @@ Dein erster Beitrag? Such dir ein Issue mit dem Label [`good first issue`](https
 
 ## Lokal entwickeln
 
+Wir nutzen [uv](https://docs.astral.sh/uv/), wie an der Hochschule:
+
 ```bash
-cd bridge
-pip install -r requirements.txt ruff
-ruff check . && python -m pytest -q
-python -m agent_light            # Simulator: http://localhost:8787
+uv sync                          # alles installieren (Pakete stehen in pyproject.toml, fest in uv.lock)
+uv run ruff check . && uv run pytest -q
+cd bridge && uv run agent-light  # Simulator: http://localhost:8787
+uv add paketname                 # neues Paket, dann auch in bridge/requirements.txt eintragen
 ```
 
 ## Tests schreiben

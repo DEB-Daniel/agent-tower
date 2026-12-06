@@ -61,13 +61,17 @@ Repo herunterladen ([ZIP](https://github.com/DEB-Daniel/agent-tower/archive/refs
 - **Windows:** `start.bat` doppelklicken
 - **Linux/macOS:** `sh start.sh`
 
-Beim ersten Mal richtet das Skript alles ein (1 bis 2 Minuten), danach öffnet sich der Simulator im Browser. Nötig ist nur [Python 3.11+](https://www.python.org/downloads/). Von Hand geht es so:
+Beim ersten Mal richtet das Skript alles ein (1 bis 2 Minuten), danach öffnet sich der Simulator im Browser. Nötig ist [uv](https://docs.astral.sh/uv/getting-started/installation/) (holt sich Python selbst) oder [Python 3.11+](https://www.python.org/downloads/).
+
+Mit uv, wie an der Hochschule:
 
 ```bash
-cd bridge
-pip install -r requirements.txt
-python -m agent_light           # http://localhost:8787 öffnet den Simulator
+uv sync                          # Python, Bridge, Tests und Jupyter in .venv
+cd bridge && uv run agent-light  # http://localhost:8787 öffnet den Simulator
+uv run pytest                    # alle Tests
 ```
+
+Ohne uv geht auch `pip install -r bridge/requirements.txt` und `python -m agent_light` im Ordner `bridge/`.
 
 Claude Code verbinden: `python -m agent_light.install_hooks` trägt die Hooks ein (deine Einstellungen bleiben erhalten). Ab jetzt leuchtet der Simulator, sobald Claude arbeitet oder dich fragt. Für die kostenlose [Gemini CLI](https://github.com/google-gemini/gemini-cli): `--gemini` anhängen.
 

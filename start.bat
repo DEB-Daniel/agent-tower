@@ -9,6 +9,14 @@ if not exist "%~dp0bridge\requirements.txt" (
 )
 cd /d "%~dp0bridge"
 
+rem Mit uv (wie an der Hochschule): richtet Python und Pakete selbst ein, siehe pyproject.toml
+where uv >nul 2>nul && (
+  uv run --no-default-groups agent-light --open
+  pause
+  exit /b
+)
+echo Tipp: Mit uv geht es schneller, siehe https://docs.astral.sh/uv/ - starte ohne uv ...
+
 set "PY="
 py -3 -c "import sys; sys.exit(sys.version_info < (3, 11))" >nul 2>nul && set "PY=py -3"
 if not defined PY python -c "import sys; sys.exit(sys.version_info < (3, 11))" >nul 2>nul && set "PY=python"
