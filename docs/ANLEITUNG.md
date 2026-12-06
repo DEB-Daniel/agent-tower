@@ -137,8 +137,8 @@ Das längste Bein der LED ist die gemeinsame Kathode und kommt an GND. Hast du e
 **Selbst bauen** (wenn du die Firmware ändern willst):
 
 1. [PlatformIO](https://platformio.org/install/cli) installieren (oder die VS-Code-Erweiterung).
-2. `firmware/src/config.example.h` nach `config.h` kopieren. WLAN, die IP deines PCs und ein Token eintragen.
-3. In `bridge/.env` dasselbe Token als `AGENT_LIGHT_TOKEN` setzen. Ohne Token ist die Bridge aus Sicherheitsgründen nur auf dem PC selbst erreichbar. Auf dem PC selbst (Claude-Hooks, Simulator, Skripte) brauchst du das Token nirgends einzutragen.
+2. `firmware/src/config.example.h` nach `config.h` kopieren und WLAN-Name und Passwort eintragen.
+3. IP und Token des PCs: Beides zeigt die Bridge beim Start im Terminal an (`Im WLAN unter 192.168.… Gerät mit config.h: BRIDGE_TOKEN "…"`). Das Token erzeugt sie beim ersten Start selbst und merkt es sich in `bridge/.env`.
 4. Flashen:
    ```bash
    cd firmware

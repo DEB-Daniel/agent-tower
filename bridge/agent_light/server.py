@@ -7,6 +7,7 @@ Endpunkte
   POST /demo           Messe-Demo abspielen
   POST /analyze        CI-Log per KI analysieren (Demo/Eval)
   GET  /state          aktueller Frame + alle Quellen (Debug)
+  GET  /devices        gekoppelte und wartende Geräte; POST /devices/allow, /devices/forget
   WS   /ws             Geräte und Simulator: bekommen Frames, schicken hello/button
   GET  /               Web-Simulator
 """
@@ -25,11 +26,12 @@ from fastapi import FastAPI, Header, HTTPException, Request, WebSocket, WebSocke
 from fastapi.responses import FileResponse, JSONResponse, Response
 from pydantic import BaseModel
 
-from . import demo, sinks_discord
+from . import demo, discovery, sinks_discord
 from .ai import providers
 from .ai.analysis import Analysis, analyze
 from .ai.history import History
 from .engine import Engine
+from .pairing import Pairing
 from .sources import claude_hooks
 from .sources.github_poll import GitHubPoller, Run, fetch_failed_log
 
@@ -50,6 +52,10 @@ class EventIn(BaseModel):
     source: str
     state: str
     detail: str = ""
+
+
+class DeviceIn(BaseModel):
+    device: str
 
 
 class ButtonIn(BaseModel):
@@ -130,10 +136,12 @@ class Hub:
 
 
 def create_app(engine: Engine | None = None, token: str | None = None,
-               tick_s: float = 0.5, provider="env", repos: list[str] | None = None) -> FastAPI:
+               tick_s: float = 0.5, provider="env", repos: list[str] | None = None,
+               pairing: Pairing | None = None, announce_port: int | None = None) -> FastAPI:
     engine = engine or Engine()
     token = token if token is not None else os.environ.get("AGENT_LIGHT_TOKEN", "")
     hub = Hub(engine)
+    pairing = pairing or Pairing(os.environ.get("AGENT_LIGHT_DEVICES") or None)
     if provider == "env":
         provider = providers.from_env()
     gh_token = os.environ.get("GITHUB_TOKEN", "")
@@ -173,9 +181,12 @@ def create_app(engine: Engine | None = None, token: str | None = None,
         tasks = [asyncio.create_task(ticker())] if tick_s > 0 else []
         if repos:
             tasks.append(asyncio.create_task(poller.run_forever()))
+        stop_announce = await discovery.announce(announce_port) if announce_port else None
         yield
         for t in tasks:
             t.cancel()
+        if stop_announce:
+            await stop_announce()
 
     app = FastAPI(title="Agent Light Bridge", lifespan=lifespan, default_response_class=Utf8JSON)
     app.state.engine, app.state.hub, app.state.analyst = engine, hub, analyst
@@ -259,8 +270,17 @@ def create_app(engine: Engine | None = None, token: str | None = None,
         origin = sock.headers.get("origin", "")
         local_page = is_local(sock.client.host if sock.client else "") and (
             not origin or urlparse(origin).hostname in ("localhost", "127.0.0.1", "::1"))
-        if token and not local_page and not hmac.compare_digest(
-                sock.query_params.get("token", "").encode(), token.encode()):
+        q = sock.query_params
+        ok = (not token or local_page
+              or hmac.compare_digest(q.get("token", "").encode(), token.encode()))
+        if not ok and q.get("device"):  # im Browser geflashtes Gerät: per Klick koppeln
+            ok = pairing.check(q["device"], q.get("key", ""), sock.client.host if sock.client else "")
+            if not ok:
+                log_.warning("Neues Gerät %s möchte sich verbinden: im Simulator auf „Erlauben“ klicken",
+                             q["device"])
+                await sock.close(code=4403)
+                return
+        if not ok:
             await sock.close(code=4401)
             return
         await sock.accept()
@@ -284,6 +304,24 @@ def create_app(engine: Engine | None = None, token: str | None = None,
         finally:
             hub.clients.discard(sock)
             hub.devices.pop(sock, None)
+
+    @app.get("/devices")
+    async def devices(request: Request, authorization: str | None = Header(None)):
+        check(authorization, request)
+        return {**pairing.overview(), "connected": list(hub.devices.values())}
+
+    @app.post("/devices/allow")
+    async def allow(body: DeviceIn, request: Request, authorization: str | None = Header(None)):
+        check(authorization, request)
+        if not pairing.allow(body.device):
+            raise HTTPException(404, "kein wartendes Gerät mit diesem Namen")
+        return {"ok": True}
+
+    @app.post("/devices/forget")
+    async def forget(body: DeviceIn, request: Request, authorization: str | None = Header(None)):
+        check(authorization, request)
+        pairing.forget(body.device)
+        return {"ok": True}
 
     @app.get("/")
     async def index():
