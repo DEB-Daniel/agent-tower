@@ -1,7 +1,7 @@
 """HTTP/WebSocket-Server der Bridge.
 
 Endpunkte
-  POST /hooks/claude   rohes Claude-Code-Hook-JSON (/hooks/gemini für Gemini CLI)
+  POST /hooks/claude   rohes Claude-Code-Hook-JSON (/hooks/gemini für Gemini CLI, /hooks/codex für Codex CLI)
   POST /events         generisches Event {"source","state","detail"} (z.B. aus Skripten/CI)
   POST /button         Taster simulieren {"press":"short|long"}
   POST /demo           Messe-Demo abspielen
@@ -32,7 +32,7 @@ from .ai.analysis import Analysis, analyze
 from .ai.history import History
 from .engine import Engine
 from .pairing import Pairing
-from .sources import claude_hooks, gemini_hooks
+from .sources import claude_hooks, codex_hooks, gemini_hooks
 from .sources.github_poll import GitHubPoller, Run, fetch_failed_log
 
 log_ = logging.getLogger("agent_light")
@@ -211,7 +211,7 @@ def create_app(engine: Engine | None = None, token: str | None = None,
     @app.post("/hooks/{tool}")
     async def agent_hook(tool: str, payload: dict, request: Request, authorization: str | None = Header(None)):
         check(authorization, request)
-        mapper = {"claude": claude_hooks, "gemini": gemini_hooks}.get(tool)
+        mapper = {"claude": claude_hooks, "gemini": gemini_hooks, "codex": codex_hooks}.get(tool)
         if mapper is None:
             raise HTTPException(404, "unbekannter Agent")
         state, known = mapper.to_state(payload)

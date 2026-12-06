@@ -1,8 +1,10 @@
-"""Wird von Gemini CLI bei jedem Hook gestartet und meldet das Ereignis an die Bridge.
+"""Wird von Gemini CLI und Codex CLI bei jedem Hook gestartet und meldet das Ereignis an die Bridge.
 
 Nur Standardbibliothek und sehr kurz, weil es bei jedem Werkzeugaufruf läuft.
-Es darf Gemini nie aufhalten: Läuft die Bridge nicht, passiert einfach nichts.
-Auf stdout muss JSON stehen, darum am Ende "{}" (= keine Entscheidung, weitermachen).
+Es darf den Agent nie aufhalten: Läuft die Bridge nicht, passiert einfach nichts.
+Wohin es meldet (/hooks/gemini oder /hooks/codex), steht als Adresse im Aufruf.
+Auf stdout muss JSON stehen (Codex verlangt das z. B. bei Stop), darum am Ende "{}"
+(= keine Entscheidung, weitermachen).
 """
 import os
 import sys
@@ -18,7 +20,7 @@ def main() -> None:
         data = sys.stdin.buffer.read()
         req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"})
         urllib.request.urlopen(req, timeout=1).close()
-    except Exception:  # noqa: BLE001  Bridge aus, Netz weg: egal, Gemini soll weiterarbeiten
+    except Exception:  # noqa: BLE001  Bridge aus, Netz weg: egal, der Agent soll weiterarbeiten
         pass
     sys.stdout.write("{}")
 

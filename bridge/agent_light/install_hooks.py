@@ -5,6 +5,7 @@
     python -m agent_light.install_hooks --remove     # wieder austragen
     python -m agent_light.install_hooks --dry-run    # nur zeigen, nichts schreiben
     python -m agent_light.install_hooks --gemini     # für Gemini CLI: ~/.gemini/settings.json
+    python -m agent_light.install_hooks --codex      # für Codex CLI: ~/.codex/hooks.json
 
 Vorhandene Einstellungen und fremde Hooks bleiben erhalten. Vor dem Schreiben
 wird eine Sicherung (.bak) angelegt. Mehrmals ausführen schadet nicht.
@@ -18,7 +19,7 @@ import shutil
 import sys
 from pathlib import Path
 
-from .sources import gemini_hooks
+from .sources import codex_hooks, gemini_hooks
 from .sources.claude_hooks import MAP
 
 URL = "http://localhost:8787/hooks/claude"
@@ -71,14 +72,37 @@ def gemini_hook(url: str = URL, python: str | None = None, windows: bool | None 
 
 
 def _ours_gemini(h: dict, url: str = "") -> bool:
-    return h.get("type") == "command" and "gemini_relay.py" in h.get("command", "")
+    cmd = h.get("command", "")
+    return h.get("type") == "command" and "gemini_relay.py" in cmd and "/hooks/codex" not in cmd
 
 
-def install(settings: dict, url: str = URL, gemini: bool = False) -> tuple[dict, int]:
+# ---------- Codex CLI: auch nur Befehls-Hooks, gleiches Relay, eigene Adresse ----------
+def codex_url(url: str = URL) -> str:
+    return gemini_url(url).replace("/hooks/gemini", "/hooks/codex")
+
+
+def codex_hook(url: str = URL, python: str | None = None) -> dict:
+    py = python or sys.executable
+    # Welche Shell Codex für Hooks nimmt, sagt die Doku nicht. Ihre Beispiele sind sh-Syntax,
+    # dafür passt "command". Für Windows gibt es "commandWindows": Ein Befehl ohne Anführungszeichen
+    # am Anfang läuft in cmd, PowerShell und ohne Shell gleich. Steckt ein Leerzeichen im
+    # Python-Pfad, nehmen wir den Python-Starter "py" (Relay braucht nur die Standardbibliothek).
+    first = py if " " not in py else "py -3"
+    args = f'"{RELAY}" "{codex_url(url)}"'
+    # timeout in Sekunden; SessionEnd und Interrupt erlauben höchstens 3
+    return {"type": "command", "command": f'"{py}" {args}', "commandWindows": f"{first} {args}", "timeout": 3}
+
+
+def _ours_codex(h: dict, url: str = "") -> bool:
+    return h.get("type") == "command" and "/hooks/codex" in h.get("command", "")
+
+
+def install(settings: dict, url: str = URL, gemini: bool = False, codex: bool = False) -> tuple[dict, int]:
     """Trägt fehlende Hooks ein. Gibt (neue Einstellungen, Anzahl neu) zurück."""
     s = json.loads(json.dumps(settings))  # tiefe Kopie
     hooks = s.setdefault("hooks", {})
-    ours, new, evs = ((_ours_gemini, gemini_hook(url), gemini_hooks.EVENTS) if gemini
+    ours, new, evs = ((_ours_codex, codex_hook(url), codex_hooks.EVENTS) if codex
+                      else (_ours_gemini, gemini_hook(url), gemini_hooks.EVENTS) if gemini
                       else (_ours, hook(url), events()))
     added = 0
     for ev in evs:
@@ -90,9 +114,9 @@ def install(settings: dict, url: str = URL, gemini: bool = False) -> tuple[dict,
     return s, added
 
 
-def remove(settings: dict, url: str = URL, gemini: bool = False) -> tuple[dict, int]:
+def remove(settings: dict, url: str = URL, gemini: bool = False, codex: bool = False) -> tuple[dict, int]:
     s = json.loads(json.dumps(settings))
-    ours = _ours_gemini if gemini else _ours
+    ours = _ours_codex if codex else _ours_gemini if gemini else _ours
     hooks, removed = s.get("hooks", {}), 0
     for ev in list(hooks):
         for g in hooks[ev]:
@@ -108,21 +132,26 @@ def remove(settings: dict, url: str = URL, gemini: bool = False) -> tuple[dict, 
 
 
 def main(argv: list[str] | None = None) -> None:
-    ap = argparse.ArgumentParser(description="Agent-Light-Hooks in Claude Code (oder Gemini CLI) eintragen")
+    ap = argparse.ArgumentParser(description="Agent-Light-Hooks in Claude Code, Gemini CLI oder Codex CLI eintragen")
     ap.add_argument("--project", metavar="ORDNER", help="nur für dieses Projekt (.claude/settings.local.json)")
     ap.add_argument("--remove", action="store_true", help="Hooks wieder austragen")
     ap.add_argument("--dry-run", action="store_true", help="nichts schreiben, nur zeigen")
     ap.add_argument("--url", default=URL, help=f"Adresse der Bridge (Standard: {URL})")
     ap.add_argument("--gemini", action="store_true", help="für Gemini CLI statt Claude Code")
+    ap.add_argument("--codex", action="store_true", help="für Codex CLI statt Claude Code")
     a = ap.parse_args(argv)
 
-    if a.gemini:
+    if a.codex:
+        # Projekt: .codex/hooks.json (Codex lädt es nur in vertrauenswürdigen Projekten), sonst $CODEX_HOME
+        home = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex")
+        path = (Path(a.project) / ".codex" if a.project else home) / "hooks.json"
+    elif a.gemini:
         path = (Path(a.project) if a.project else Path.home()) / ".gemini" / "settings.json"
     else:
         path = (Path(a.project) / ".claude" / "settings.local.json" if a.project
                 else Path.home() / ".claude" / "settings.json")
     old = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
-    new, n = remove(old, a.url, a.gemini) if a.remove else install(old, a.url, a.gemini)
+    new, n = (remove(old, a.url, a.gemini, a.codex) if a.remove else install(old, a.url, a.gemini, a.codex))
     verb = "entfernt" if a.remove else "eingetragen"
     if n == 0:
         print(f"Nichts zu tun: {path} ist schon aktuell.")
@@ -136,7 +165,10 @@ def main(argv: list[str] | None = None) -> None:
         shutil.copy2(path, path.with_suffix(path.suffix + ".bak"))
     path.write_text(json.dumps(new, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"{n} Hooks {verb}: {path}")
-    if a.gemini and not a.remove:
+    if a.codex and not a.remove:
+        print("Codex neu starten und einmal /hooks eingeben: Dort die Agent-Light-Hooks freigeben.")
+        print("Codex führt neue Hooks erst aus, wenn du ihnen vertraust.")
+    elif a.gemini and not a.remove:
         print("Gemini CLI neu starten, dann reagiert das Licht.")
     elif not a.remove:
         print("Claude Code neu starten, dann reagiert das Licht.")

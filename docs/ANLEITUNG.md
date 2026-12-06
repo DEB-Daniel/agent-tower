@@ -71,6 +71,14 @@ uv run python -m agent_light.install_hooks --gemini
 
 Lila atmet dann, wenn Gemini um Erlaubnis für ein Werkzeug fragt. Brichst du die Frage mit Esc ab, meldet Gemini das nicht: Dann atmet das Licht weiter, bis du die nächste Aufgabe gibst oder kurz den Taster drückst. Beide Agenten gleichzeitig sind kein Problem, jeder bekommt eine eigene Quelle.
 
+**Codex CLI?** Geht genauso, [Codex CLI](https://github.com/openai/codex) braucht ein ChatGPT-Konto:
+
+```bash
+uv run python -m agent_light.install_hooks --codex
+```
+
+Das trägt die Hooks in `~/.codex/hooks.json` ein. Codex führt neue Hooks aus Sicherheitsgründen erst aus, wenn du ihnen vertraust: Codex starten, `/hooks` eingeben und die Agent-Light-Hooks freigeben. Das ist nur einmal nötig. Lila atmet, wenn Codex um Erlaubnis fragt. Brichst du mit Esc ab, zeigt das Licht kurz grün wie bei „fertig“.
+
 **Bonus:** Claude soll dich selbst rufen können, wenn es eine Entscheidung braucht:
 
 ```bash
