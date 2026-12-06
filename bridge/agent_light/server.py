@@ -237,8 +237,8 @@ def create_app(engine: Engine | None = None, token: str | None = None,
         return {"ok": True, "light": f["light"]["state"]}
 
     @app.post("/button")
-    async def button(b: ButtonIn, authorization: str | None = Header(None)):
-        check(authorization)
+    async def button(b: ButtonIn, request: Request, authorization: str | None = Header(None)):
+        check(authorization, request)
         res = engine.button(b.press)
         await hub.push()
         return {"ok": True, "result": res}
@@ -246,9 +246,9 @@ def create_app(engine: Engine | None = None, token: str | None = None,
     demo_task: dict = {}
 
     @app.post("/demo")
-    async def start_demo(speed: float = 1.0, authorization: str | None = Header(None)):
+    async def start_demo(request: Request, speed: float = 1.0, authorization: str | None = Header(None)):
         """Spielt die Messe-Demo ab (läuft im Hintergrund, ca. 30 s)."""
-        check(authorization)
+        check(authorization, request)
         t = demo_task.get("t")
         if t and not t.done():
             return {"ok": True, "running": True}
@@ -256,9 +256,9 @@ def create_app(engine: Engine | None = None, token: str | None = None,
         return {"ok": True, "running": True, "steps": len(demo.STORY)}
 
     @app.post("/analyze")
-    async def analyze_log(body: AnalyzeIn, authorization: str | None = Header(None)):
+    async def analyze_log(body: AnalyzeIn, request: Request, authorization: str | None = Header(None)):
         """Log direkt analysieren (Demo ohne GitHub, Eval-Skript)."""
-        check(authorization)
+        check(authorization, request)
         if not analyst.provider:
             raise HTTPException(503, "keine KI konfiguriert (AGENT_LIGHT_LLM)")
         a = await analyst.handle(body.repo, body.log, body.meta)
@@ -269,7 +269,7 @@ def create_app(engine: Engine | None = None, token: str | None = None,
 
     @app.get("/state")
     async def state(authorization: str | None = Header(None)):
-        check(authorization)
+        check(authorization)  # Debug-Daten (KI-Analysen) nur mit Token
         return {"frame": engine.frame(bump=False), "sources": engine.snapshot(),
                 "devices": list(hub.devices.values()), "last_analysis": analyst.last}
 
