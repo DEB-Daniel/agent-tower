@@ -123,9 +123,10 @@ Kosten: etwa 5 € bei Bestellung aus China (2 bis 4 Wochen Lieferzeit), etwa 10
 | Was | Suchbegriff | Achte auf |
 |---|---|---|
 | ESP32-C3 Super Mini | [eBay](https://www.ebay.de/sch/i.html?_nkw=ESP32-C3+Super+Mini) · [Amazon](https://www.amazon.de/s?k=ESP32-C3+Super+Mini) · [AliExpress](https://de.aliexpress.com/w/wholesale-ESP32-C3-Super-Mini.html) | USB-C, „Stiftleisten gelötet“ (sonst selbst löten), 4 MB Flash |
-| LED-Ring 8 LEDs | [eBay](https://www.ebay.de/sch/i.html?_nkw=WS2812B+Ring+8+LED) · [Amazon](https://www.amazon.de/s?k=WS2812B+Ring+8+LED) · [AliExpress](https://de.aliexpress.com/w/wholesale-WS2812B-ring-8.html) | WS2812B oder SK6812, 5 V. Meist **ohne** Kabel: dann 3 Drähte anlöten (die einfachste Lötarbeit, die es gibt) |
+| LED-Ring 8 LEDs | [eBay](https://www.ebay.de/sch/i.html?_nkw=WS2812B+Ring+8+LED) · [Amazon](https://www.amazon.de/s?k=WS2812B+Ring+8+LED) · [AliExpress](https://de.aliexpress.com/w/wholesale-WS2812B-ring-8.html) | WS2812B oder SK6812, 5 V. Lötfrei nur mit **angelöteten Kabeln mit Dupont-Steckern** (Suchbegriff „mit Kabel“ ergänzen). Sonst 3 Drähte anlöten, die einfachste Lötarbeit, die es gibt |
 | Jumper-Kabel Buchse–Buchse | [eBay](https://www.ebay.de/sch/i.html?_nkw=Jumper+Kabel+female+female) | 3 Stück reichen, ohne Steckbrett direkt Board an Ring |
 | USB-C-Kabel | hast du wahrscheinlich | muss **Daten** übertragen, nicht nur laden |
+| *optional:* Widerstand 330 Ω | [eBay](https://www.ebay.de/sch/i.html?_nkw=Widerstand+330+Ohm) | nur, falls der Ring flackert (vor DIN) |
 
 ### Standard: LED-Ring
 
