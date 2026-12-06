@@ -5,9 +5,9 @@ Hier baust du Agent Light Schritt für Schritt selbst. Wir geben das Gerüst vor
 | Notebook | Thema | Dauer |
 |---|---|---|
 | [01_lichtsprache](01_lichtsprache.ipynb) | Welcher Zustand gewinnt? Eigenen Zustand gestalten | 20 min |
-| 02_hooks | Claude-Code-Hooks verstehen und abbilden | kommt bald |
-| 03_ki_analyse | Log filtern, Prompt und Antwortformat | kommt bald |
-| 04_animation | Eigene Lichtanimation | kommt bald |
+| [02_animation](02_animation.ipynb) | Blinken, Atmen, eigener Herzschlag, Wahrnehmung | 25 min |
+| 03_hooks | Claude-Code-Hooks verstehen und abbilden | kommt bald |
+| 04_ki_analyse | Log filtern, Prompt, Antwortformat, Eval | kommt bald |
 
 Starten:
 
