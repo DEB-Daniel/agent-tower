@@ -1,13 +1,13 @@
 # Bau-Anleitung
 
-In vier Schritten von „nichts“ zu „mein KI-Agent ruft mich mit Licht“. Schritt 1 und 2 gehen ohne Hardware.
+In vier Schritten von „nichts“ zu „mein KI-Agent ruft mich mit Licht“, allein zu Hause. Schritt 1 bis 3 gehen ohne Hardware und ohne Geld.
 
 | Schritt | Was | Zeit |
 |---|---|---|
 | 1 | Simulator ausprobieren | 2 min |
-| 2 | Claude Code verbinden | 10 min |
+| 2 | Claude Code verbinden (optional) | 5 min |
 | 3 | KI-Fehleranalyse mit Ollama | 15 min |
-| 4 | Hardware: LED-Ring anschließen und flashen | 30 min |
+| 4 | Hardware: LED-Ring anschließen und flashen | ein Abend |
 
 ---
 
@@ -26,9 +26,13 @@ pip install -r requirements.txt
 python -m agent_light
 ```
 
+Unter Windows heißt der Befehl manchmal `py` statt `python`. Öffnet sich stattdessen der Microsoft Store, Python von [python.org](https://www.python.org/downloads/) installieren und „Add to PATH“ anhaken.
+
 Dann http://localhost:8787 öffnen. Oben rechts steht „mit Bridge verbunden“.
 
-## 2. Claude Code verbinden
+## 2. Claude Code verbinden (optional)
+
+[Claude Code](https://claude.com/claude-code) braucht ein kostenpflichtiges Claude-Abo. Hast du keins, überspring diesen Schritt: Alles andere funktioniert trotzdem, und unten steht, wie du das Licht aus eigenen Skripten steuerst.
 
 Claude Code kann bei jedem Schritt eine kleine Nachricht an die Bridge schicken (*Hooks*). Ein Befehl trägt sie ein (im Ordner `bridge/`, venv aktiv):
 
@@ -44,8 +48,26 @@ Test: Claude Code starten, eine Aufgabe geben. Der Simulator wird lila gedimmt. 
 **Bonus:** Claude soll dich selbst rufen können, wenn es eine Entscheidung braucht:
 
 ```bash
-claude mcp add agent-light -- python -m agent_light.mcp_server
+claude mcp add --scope user agent-light -- python -m agent_light.mcp_server
 ```
+
+`--scope user` macht das Werkzeug in allen deinen Projekten verfügbar. Den Befehl im Ordner `bridge/` mit aktiver venv ausführen.
+
+**Ohne Claude Code:** Jedes Programm kann das Licht steuern, zum Beispiel ein eigenes Skript, ein anderer Agent oder ein Cronjob:
+
+```bash
+curl -X POST localhost:8787/events -H "Content-Type: application/json" \
+     -d '{"source":"mein-skript","state":"agent_waiting","detail":"Kaffee ist fertig"}'
+```
+
+Unter Windows (PowerShell):
+
+```powershell
+Invoke-RestMethod -Method Post -Uri http://localhost:8787/events -ContentType application/json `
+  -Body '{"source":"mein-skript","state":"agent_waiting","detail":"Kaffee ist fertig"}'
+```
+
+Mit `"state":"idle"` geht es wieder aus. Alle Zustände stehen in [`states.py`](../bridge/agent_light/states.py).
 
 ## 3. KI-Fehleranalyse mit Ollama (kostenlos, lokal)
 
@@ -58,7 +80,9 @@ claude mcp add agent-light -- python -m agent_light.mcp_server
 3. Bridge neu starten. Wird ein Build rot, holt die Bridge das Log, lässt es von der KI erklären und färbt das Licht rot (oder orange, wenn der Test nur manchmal fehlschlägt).
 4. Wie gut ist dein Modell? `python -m agent_light.eval` prüft typische CI-Fehler und zeigt die Trefferquote.
 
-> **Im Workshop:** Nicht jeder lädt 5 GB. Ein starker Rechner im Raum startet Ollama mit `OLLAMA_HOST=0.0.0.0 ollama serve`, alle anderen tragen in `.env` nur `OLLAMA_URL=http://<IP-des-Rechners>:11434` ein.
+> **Laptop zu schwach oder zu wenig Platz?** `qwen2.5:3b` braucht nur ca. 2 GB und ist schneller, trifft aber seltener. Oder du nimmst das kostenlose Kontingent von Google Gemini: Schlüssel bei [Google AI Studio](https://aistudio.google.com/apikey) holen und in `.env` `AGENT_LIGHT_LLM=gemini` und `GEMINI_API_KEY=...` eintragen. Dann gehen die Logs allerdings an Google.
+>
+> **Kein eigenes Repo mit roten Builds?** Leg dir ein Test-Repo mit einem absichtlich kaputten Test an, oder probier die KI direkt mit `python -m agent_light.eval` aus.
 
 Optional: Erklärung auch auf Discord. Im Discord-Kanal unter *Integrationen → Webhooks* eine URL erstellen und als `DISCORD_WEBHOOK_URL` in `.env` eintragen.
 
@@ -70,14 +94,14 @@ Standard ist ein **LED-Ring**: drei Kabel, kein Widerstand, und er zeigt Agent u
 
 | Teil | Anzahl | Hinweis |
 |---|---|---|
-| ESP32-C3 (empfohlen) oder ESP8266 (z. B. D1 mini) | 1 | mit Stiftleisten, und ein USB-Kabel, das Daten überträgt |
-| **WS2812-Ring** (Standard) | 1 Ring, 8 LEDs | am besten mit angelöteten Kabeln kaufen, dann ist alles **lötfrei** |
+| ESP32-C3 (empfohlen) oder ESP8266 (z. B. D1 mini) | 1 | auf **„Stiftleisten angelötet“** achten, sonst sind 2 × 8 Lötpunkte nötig. Dazu ein USB-Kabel, das Daten überträgt |
+| **WS2812-Ring** (Standard) | 1 Ring, 8 LEDs | mit angelöteten Kabeln kaufen. Zusammen mit vorgelöteten Stiftleisten ist alles **lötfrei** |
 | Widerstand 330 Ω | 1 | optional, schützt die Datenleitung |
 | Taster | 1 | optional, die BOOT-Taste am Board geht auch |
 | Steckbrett, Jumper-Kabel | | |
 | *Minimal-Variante:* RGB-LED, gemeinsame Kathode | 1 | + 3 Widerstände 220 Ω |
 
-Kosten: etwa 5 € für Board und Ring. Ein Gehäuse mit Diffusor kann man drucken (siehe Issue #10).
+Kosten: etwa 5 € bei Bestellung aus China (2 bis 4 Wochen Lieferzeit), etwa 10 bis 15 € bei schnellen Händlern. Suchbegriffe: „ESP32-C3 Super Mini“ und „WS2812B Ring 8 LED“. Ein Gehäuse mit Diffusor zum Drucken ist in Arbeit ([#10](https://github.com/DEB-Daniel/agent-tower/issues/10)).
 
 ### Standard: LED-Ring
 
@@ -119,13 +143,27 @@ Das längste Bein der LED ist die gemeinsame Kathode und kommt an GND. Hast du e
    Für die einzelne RGB-LED in `platformio.ini` bei `build_flags` die Zeile `-DLED_RGB` einkommentieren, für einen größeren Ring `-DLED_COUNT=12`. Für den ESP8266 `-e esp8266` statt `-e esp32c3`.
 5. `pio device monitor` zeigt, ob das WLAN verbunden ist. Die LED blinkt weiß, bis die Bridge erreichbar ist.
 
+Wird das Board nicht gefunden:
+- **Windows:** Beim D1 mini (ESP8266) fehlt oft der CH340-Treiber. Beim ESP32-C3 reicht der eingebaute Treiber.
+- **Linux:** Dich zur Gruppe `dialout` hinzufügen (`sudo usermod -aG dialout $USER`, dann neu anmelden).
+- **Upload hängt:** BOOT-Taste gedrückt halten, kurz RESET drücken, BOOT loslassen, nochmal hochladen.
+- Manche USB-Kabel laden nur und übertragen keine Daten. Anderes Kabel probieren.
+
+## Geschafft, und jetzt?
+
+Du hast gerade Elektronik, Firmware, eine Web-Schnittstelle, CI und KI zu einem Gerät verbunden. Genau das ist **Digital Engineering**.
+
+- Eigene Animation bauen: [Notebook 2](../notebooks/02_animation.ipynb)
+- Etwas verbessern: [Issues](https://github.com/DEB-Daniel/agent-tower/issues), wie es geht steht in [CONTRIBUTING](../CONTRIBUTING.md)
+- Neugierig aufs Studium? [Digital Engineering an der Hochschule Esslingen](https://www.hs-esslingen.de/digital-engineering), Campus Göppingen
+
 ## Häufige Probleme
 
 | Problem | Lösung |
 |---|---|
-| LED blinkt dauerhaft weiß | Keine Verbindung zur Bridge. PC-IP in `config.h` prüfen, Token gleich? Firewall erlaubt Port 8787? |
+| LED blinkt dauerhaft weiß | Keine Verbindung zur Bridge. PC-IP in `config.h` prüfen (sie kann sich nach einem Router-Neustart ändern), Token gleich? Windows fragt beim ersten Start nach der Firewall: „Private Netzwerke“ erlauben. |
 | Simulator bleibt im „Browser-Modus“ | Bridge läuft nicht oder unter anderem Port. `python -m agent_light` im Ordner `bridge/` starten. |
-| Claude Code ändert das Licht nicht | Hooks in der falschen Datei, oder Token gesetzt, aber nicht in der Shell exportiert, aus der Claude startet. |
+| Claude Code ändert das Licht nicht | Claude Code nach `install_hooks` neu starten. Läuft die Bridge auf einem anderen Port? Dann `--url` angeben. |
 | Farben vertauscht | RGB-LED anders belegt: Pins in `config.h` tauschen. Ring: `NEO_GRB` in `led_driver.h` auf `NEO_RGB` ändern. |
 | LED leuchtet gar nicht | Gemeinsame Anode statt Kathode? `RGB_COMMON_ANODE 1` setzen. |
 | KI-Analyse sehr langsam | Kleineres Modell nehmen (`qwen2.5:3b`) oder Gemini-Gratiskontingent nutzen (`AGENT_LIGHT_LLM=gemini`). |

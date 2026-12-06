@@ -97,7 +97,7 @@ cd agent-tower/bridge
 pip install -r requirements.txt
 python -m agent_light</pre></li>
 <li>Browser auf <code>http://localhost:8787</code>, „Demo abspielen“ klicken (oder ohne Installation: <a href="simulator/">Live-Demo</a>). Die LED im Simulator erzählt den ganzen Ablauf.</li>
-<li>Claude Code verbinden: Inhalt von <code>examples/claude-settings.json</code> in <code>~/.claude/settings.json</code> kopieren. Ab jetzt reagiert der Simulator auf deine echten Claude-Sitzungen.</li>
+<li>Claude Code verbinden (optional, braucht ein Claude-Abo): <code>python -m agent_light.install_hooks</code>. Ab jetzt reagiert der Simulator auf deine echten Claude-Sitzungen. Ohne Claude steuert jedes Skript das Licht über <code>POST /events</code>.</li>
 <li>KI kostenlos: <a href="https://ollama.com">Ollama</a> installieren, <code>ollama pull qwen2.5:7b</code>. In <code>.env</code> dein Repo bei <code>AGENT_LIGHT_REPOS</code> eintragen.</li>
 <li>Hardware (später): <code>firmware/src/config.example.h</code> → <code>config.h</code>, WLAN, PC-IP und Token eintragen, dann <code>pio run -e esp32c3 -t upload</code>.</li>
 </ol>
@@ -116,10 +116,10 @@ python -m agent_light</pre></li>
 <section class="band" id="offen"><div class="w">
 <h2>Was noch fehlt</h2>
 <div class="scroll"><table class="stack"><thead><tr><th>Thema</th><th>Stand</th></tr></thead><tbody>
-<tr><td>Firmware auf echter LED testen</td><td>baut in der CI, Hardware fehlt noch</td></tr>
-<tr><td>LED-Typ: Ring als Standard, RGB-LED als Minimal-Variante</td><td>Vorschlag, Team bestätigt</td></tr>
+<tr><td>Firmware auf echtem ESP32-C3 mit LED-Ring testen</td><td>baut in der CI, Test mit Hardware folgt</td></tr>
+<tr><td>Flashen direkt im Browser, WLAN ohne <code>config.h</code></td><td>in Arbeit</td></tr>
 <tr><td>KI mit echtem Ollama-Modell</td><td>auf Laptop getestet, wird verbessert</td></tr>
-<tr><td>Lern-Notebooks mit Lückencode</td><td>1 von 4 fertig</td></tr>
+<tr><td>Lern-Notebooks mit Lückencode</td><td>2 von 4 fertig</td></tr>
 </tbody></table></div>
 <p class="mut">Alles mit Details: <a href="https://github.com/DEB-Daniel/agent-tower/issues">Issues auf GitHub</a>.</p>
 </div></section>
@@ -154,5 +154,11 @@ document.getElementById('prev').addEventListener('click',()=>{i=(i-1+S.length)%S
 addEventListener('keydown',e=>{if(e.key==='ArrowRight'){i=(i+1)%S.length;show()}if(e.key==='ArrowLeft'){i=(i-1+S.length)%S.length;show()}});
 show();requestAnimationFrame(draw);
 }</script>
-<footer class="band alt"><div class="w mut">Ein Bausatz aus dem Studiengang Digital Engineering (DEB), Hochschule Esslingen. Gebaut mit Claude Code.</div></footer>
+<section class="band" id="studium"><div class="w">
+<h2>Das ist Digital Engineering</h2>
+<p>Wer Agent Light baut, verbindet Elektronik, Firmware, eine Web-Schnittstelle, Tests und KI zu einem Gerät, das man jeden Tag benutzt. Genau darum geht es im Studiengang <b>Digital Engineering (B.Eng.)</b> der Hochschule Esslingen: 7 Semester mit Praxissemester, Campus Göppingen, Vertiefung in Informatik, Robotik oder Medizintechnik.</p>
+<div class="ctl"><a class="cta" href="https://www.hs-esslingen.de/digital-engineering">Studiengang ansehen</a><a class="cta2" href="https://github.com/DEB-Daniel/agent-tower/issues">Frag uns etwas</a></div>
+</div></section>
+
+<footer class="band alt"><div class="w mut">Ein Bausatz zum Selbermachen, gebaut von Studierenden des Studiengangs <a href="https://www.hs-esslingen.de/digital-engineering">Digital Engineering (DEB)</a>, Hochschule Esslingen, Campus Göppingen. Gebaut mit Claude Code. Lizenz MIT.</div></footer>
 </body></html>

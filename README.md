@@ -5,7 +5,18 @@
 **Eine LED neben deinem Monitor, die dir sagt, wann dein KI-Agent dich braucht.**
 Lila atmet sie, wenn Claude Code auf deine Freigabe wartet. Rot blitzt sie, wenn dein Build kaputt ist, und eine lokale KI erklärt dir auf Discord, warum.
 
-Ein Bausatz-Projekt aus dem Studiengang **Digital Engineering (DEB)** der Hochschule Esslingen: Elektronik, Embedded-Programmierung, Web-Schnittstellen und KI in einem Projekt, das man wirklich jeden Tag benutzt.
+**[▶ Im Browser ausprobieren](https://deb-daniel.github.io/agent-tower/simulator/)** (ohne Installation) · **[Bau-Anleitung](docs/ANLEITUNG.md)** · **[Lern-Notebooks](notebooks/)**
+
+Ein Bausatz zum Selbermachen zu Hause, gebaut von Studierenden des Studiengangs **[Digital Engineering (DEB)](https://www.hs-esslingen.de/digital-engineering)** der Hochschule Esslingen, Campus Göppingen. Elektronik, Firmware, Web-Schnittstellen und KI in einem Projekt, das man wirklich jeden Tag benutzt.
+
+| Was du brauchst | Kosten | Zeit |
+|---|---|---|
+| Nur ausprobieren (Simulator, Notebooks) | 0 € | 2 bis 30 min |
+| Lokale KI-Fehleranalyse mit [Ollama](https://ollama.com) | 0 € | 15 min, ca. 2 bis 5 GB Download |
+| Echtes Licht: ESP32-C3 + LED-Ring | ca. 5 bis 15 € | ein Abend + Lieferzeit |
+| Claude Code (für „Agent wartet auf dich“) | kostenpflichtiges Claude-Abo, **optional** | 2 min |
+
+Ohne Claude Code funktioniert alles andere trotzdem: Demo, Builds von GitHub, KI-Analyse, und jedes eigene Skript kann das Licht über `POST /events` steuern.
 
 Gebaut mit KI: Das Projekt entsteht zusammen mit Claude Code, sichtbar in den Commits. Wie wir es gestalten: [Richtlinien](docs/GUIDELINES.md) · [Architektur-Canvas](docs/ARCHITECTURE_CANVAS.md).
 
@@ -58,12 +69,29 @@ Mit ESP-Gerät im WLAN: in `.env` ein `AGENT_LIGHT_TOKEN` setzen (nur Buchstaben
 
 Bonus: Claude kann das Licht auch selbst steuern (MCP). Einmal `claude mcp add agent-light -- python -m agent_light.mcp_server` im Ordner `bridge/`, dann kann Claude dich mit lila Licht rufen, wenn es eine Entscheidung braucht.
 
-Wie gut ist die KI? `python -m agent_light.eval` prüft 15 typische Build-Fehler und zeigt die Trefferquote. So lassen sich Modelle ehrlich vergleichen.
+Wie gut ist die KI? `python -m agent_light.eval` prüft 20 typische Build-Fehler und zeigt die Trefferquote. So lassen sich Modelle ehrlich vergleichen.
 
-Kostenlose KI: [Ollama](https://ollama.com) installieren, `ollama pull qwen2.5:7b`, fertig. Kein API-Key nötig.
+Kostenlose KI: [Ollama](https://ollama.com) installieren, `ollama pull qwen2.5:7b` (schwächerer Laptop: `qwen2.5:3b`), fertig. Kein API-Key nötig.
 
 Hardware mit Schaltplänen für LED-Ring (Standard) und RGB-LED: siehe [Bau-Anleitung](docs/ANLEITUNG.md).
+
+## Was hat das mit einem Studium zu tun?
+
+Wer Agent Light baut, hat ein bisschen von allem gemacht, was im Studiengang Digital Engineering vorkommt:
+
+| Im Projekt | Im Studium |
+|---|---|
+| Firmware für den ESP32, LED-Ring, Schaltplan | Elektrotechnik, Informatik, IoT |
+| Bridge in Python, WebSocket, Tests, CI | Programmieren, Software-Projekte im Team |
+| KI-Fehleranalyse, Eval mit echten Zahlen | KI-Engineering |
+| Lichtsprache, Farben, Wahrnehmung | Produktentwicklung, Nutzerverhalten |
+
+**Digital Engineering (B.Eng.)** an der Hochschule Esslingen: 7 Semester mit Praxissemester, Campus Göppingen, Vertiefung in Informatik, Robotik oder Medizintechnik. Laut Hochschule ohne Zulassungsbeschränkung. Alles Aktuelle, Bewerbung und Studienberatung: **[hs-esslingen.de/digital-engineering](https://www.hs-esslingen.de/digital-engineering)**.
+
+Fragen zum Projekt oder zum Studium? Mach ein [Issue](https://github.com/DEB-Daniel/agent-tower/issues) auf, wir antworten.
 
 ## Entwicklung
 
 Issues, Branches, Pull Requests und CI: siehe [CONTRIBUTING.md](CONTRIBUTING.md). Der Fahrplan steht in den [Meilensteinen](https://github.com/DEB-Daniel/agent-tower/milestones).
+
+Lizenz: [MIT](LICENSE). Du darfst alles benutzen, ändern und weitergeben.
