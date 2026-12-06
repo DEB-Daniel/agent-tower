@@ -1,6 +1,11 @@
 #!/usr/bin/env sh
 # Agent Light starten (Linux/macOS): richtet beim ersten Mal alles ein, öffnet dann den Simulator.
 cd "$(dirname "$0")/bridge" || exit 1
+# Mit uv (wie an der Hochschule): richtet Python und Pakete selbst ein, siehe pyproject.toml
+if command -v uv >/dev/null 2>&1; then
+  exec uv run --no-default-groups agent-light --open
+fi
+echo "Tipp: Mit uv geht es schneller (https://docs.astral.sh/uv/). Starte ohne uv ..."
 PY=$(command -v python3 || command -v python)
 if [ -z "$PY" ] || ! "$PY" -c 'import sys; sys.exit(sys.version_info < (3, 11))'; then
   echo "Python 3.11 oder neuer fehlt: https://www.python.org/downloads/"

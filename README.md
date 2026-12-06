@@ -61,21 +61,25 @@ Repo herunterladen ([ZIP](https://github.com/DEB-Daniel/agent-tower/archive/refs
 - **Windows:** `start.bat` doppelklicken
 - **Linux/macOS:** `sh start.sh`
 
-Beim ersten Mal richtet das Skript alles ein (1 bis 2 Minuten), danach öffnet sich der Simulator im Browser. Nötig ist nur [Python 3.11+](https://www.python.org/downloads/). Von Hand geht es so:
+Beim ersten Mal richtet das Skript alles ein (1 bis 2 Minuten), danach öffnet sich der Simulator im Browser. Nötig ist [uv](https://docs.astral.sh/uv/getting-started/installation/) (holt sich Python selbst) oder [Python 3.11+](https://www.python.org/downloads/).
+
+Mit uv, wie an der Hochschule:
 
 ```bash
-cd bridge
-pip install -r requirements.txt
-python -m agent_light           # http://localhost:8787 öffnet den Simulator
+uv sync                          # Python, Bridge, Tests und Jupyter in .venv
+cd bridge && uv run agent-light  # http://localhost:8787 öffnet den Simulator
+uv run pytest                    # alle Tests
 ```
 
-Claude Code verbinden: `python -m agent_light.install_hooks` trägt die Hooks ein (deine Einstellungen bleiben erhalten). Ab jetzt leuchtet der Simulator, sobald Claude arbeitet oder dich fragt. Für die kostenlose [Gemini CLI](https://github.com/google-gemini/gemini-cli): `--gemini` anhängen.
+Ohne uv geht auch `pip install -r bridge/requirements.txt` und `python -m agent_light` im Ordner `bridge/`.
+
+Claude Code verbinden: `uv run python -m agent_light.install_hooks` (ohne uv: venv aktivieren, dann `python -m …`) trägt die Hooks ein (deine Einstellungen bleiben erhalten). Ab jetzt leuchtet der Simulator, sobald Claude arbeitet oder dich fragt. Für die kostenlose [Gemini CLI](https://github.com/google-gemini/gemini-cli): `--gemini` anhängen.
 
 Mit ESP-Gerät im WLAN: Firmware [im Browser flashen](https://deb-daniel.github.io/agent-tower/flash/), WLAN dort eintragen, im Simulator auf „Erlauben“ klicken. Die Bridge findet das Gerät von selbst, kein Token abtippen. Einstellungen wie Repos und KI-Anbieter stehen in `bridge/.env` (Vorlage: `.env.example`).
 
-Bonus: Claude kann das Licht auch selbst steuern (MCP). Einmal `claude mcp add agent-light -- python -m agent_light.mcp_server` im Ordner `bridge/`, dann kann Claude dich mit lila Licht rufen, wenn es eine Entscheidung braucht.
+Bonus: Claude kann das Licht auch selbst steuern (MCP). Den Befehl dafür (`claude mcp add …`) gibt `install_hooks` am Ende fertig aus, dann kann Claude dich mit lila Licht rufen, wenn es eine Entscheidung braucht.
 
-Wie gut ist die KI? `python -m agent_light.eval` prüft 20 typische Build-Fehler und zeigt die Trefferquote. So lassen sich Modelle ehrlich vergleichen.
+Wie gut ist die KI? `uv run python -m agent_light.eval` prüft 20 typische Build-Fehler und zeigt die Trefferquote. So lassen sich Modelle ehrlich vergleichen.
 
 Kostenlose KI: [Ollama](https://ollama.com) installieren, `ollama pull qwen2.5:7b` (schwächerer Laptop: `qwen2.5:3b`), fertig. Kein API-Key nötig.
 

@@ -15,7 +15,7 @@ In vier Schritten von „nichts“ zu „mein KI-Agent ruft mich mit Licht“, a
 
 Ohne Installation: die [Live-Demo](https://deb-daniel.github.io/agent-tower/simulator/) öffnen und auf „Demo abspielen“ klicken.
 
-Lokal mit Bridge: [Python 3.11 oder neuer](https://www.python.org/downloads/) installieren (Windows: „Add python.exe to PATH“ anhaken). Dann das Repo herunterladen, als [ZIP](https://github.com/DEB-Daniel/agent-tower/archive/refs/heads/main.zip) oder mit `git clone https://github.com/DEB-Daniel/agent-tower`, und starten:
+Lokal mit Bridge: [uv](https://docs.astral.sh/uv/getting-started/installation/) installieren (Windows: `winget install astral-sh.uv`), es holt sich Python selbst. Alternativ [Python 3.11 oder neuer](https://www.python.org/downloads/) (Windows: „Add python.exe to PATH“ anhaken). Dann das Repo herunterladen, als [ZIP](https://github.com/DEB-Daniel/agent-tower/archive/refs/heads/main.zip) oder mit `git clone https://github.com/DEB-Daniel/agent-tower`, und starten:
 
 - **Windows:** im entpackten Ordner auf `start.bat` doppelklicken
 - **Linux/macOS:** im Terminal im Ordner `sh start.sh`
@@ -23,6 +23,17 @@ Lokal mit Bridge: [Python 3.11 oder neuer](https://www.python.org/downloads/) in
 Beim ersten Mal wird eine Python-Umgebung eingerichtet (1 bis 2 Minuten), danach öffnet sich der Browser von selbst.
 
 <details><summary>Lieber von Hand?</summary>
+
+Mit uv:
+
+```bash
+cd agent-tower
+uv sync
+cd bridge
+uv run agent-light
+```
+
+Ohne uv:
 
 ```bash
 cd agent-tower/bridge
@@ -41,11 +52,11 @@ Dann http://localhost:8787 öffnen. Oben rechts steht „mit Bridge verbunden“
 
 [Claude Code](https://claude.com/claude-code) braucht ein kostenpflichtiges Claude-Abo. Hast du keins, überspring diesen Schritt: Alles andere funktioniert trotzdem, und unten steht, wie du das Licht aus eigenen Skripten steuerst.
 
-Claude Code kann bei jedem Schritt eine kleine Nachricht an die Bridge schicken (*Hooks*). Ein Befehl trägt sie ein (im Ordner `bridge/`, venv aktiv):
+Claude Code kann bei jedem Schritt eine kleine Nachricht an die Bridge schicken (*Hooks*). Ein Befehl trägt sie ein (im Ordner `bridge/`; ohne uv: venv aktivieren und `uv run` weglassen):
 
 ```bash
-python -m agent_light.install_hooks             # für alle Projekte
-python -m agent_light.install_hooks --project . # oder nur für ein Projekt
+uv run python -m agent_light.install_hooks             # für alle Projekte
+uv run python -m agent_light.install_hooks --project . # oder nur für ein Projekt
 ```
 
 Deine bisherigen Einstellungen bleiben erhalten, vorher wird eine Sicherung `.bak` angelegt. Austragen geht mit `--remove`. Wer lieber selbst schaut: [`examples/claude-settings.json`](../examples/claude-settings.json) zeigt, was eingetragen wird.
@@ -55,7 +66,7 @@ Test: Claude Code starten, eine Aufgabe geben. Der Simulator wird lila gedimmt. 
 **Gemini CLI statt Claude?** Geht auch, und [Gemini CLI](https://github.com/google-gemini/gemini-cli) ist mit Google-Konto kostenlos:
 
 ```bash
-python -m agent_light.install_hooks --gemini
+uv run python -m agent_light.install_hooks --gemini
 ```
 
 Lila atmet dann, wenn Gemini um Erlaubnis für ein Werkzeug fragt. Brichst du die Frage mit Esc ab, meldet Gemini das nicht: Dann atmet das Licht weiter, bis du die nächste Aufgabe gibst oder kurz den Taster drückst. Beide Agenten gleichzeitig sind kein Problem, jeder bekommt eine eigene Quelle.
@@ -63,10 +74,10 @@ Lila atmet dann, wenn Gemini um Erlaubnis für ein Werkzeug fragt. Brichst du di
 **Bonus:** Claude soll dich selbst rufen können, wenn es eine Entscheidung braucht:
 
 ```bash
-claude mcp add --scope user agent-light -- python -m agent_light.mcp_server
+claude mcp add --scope user agent-light -- "<Pfad zu Python>" -m agent_light.mcp_server
 ```
 
-`--scope user` macht das Werkzeug in allen deinen Projekten verfügbar. Den Befehl im Ordner `bridge/` mit aktiver venv ausführen.
+Den fertigen Befehl mit dem richtigen Python-Pfad gibt `install_hooks` am Ende aus: einfach kopieren. `--scope user` macht das Werkzeug in allen deinen Projekten verfügbar.
 
 **Ohne Claude Code:** Jedes Programm kann das Licht steuern, zum Beispiel ein eigenes Skript, ein anderer Agent oder ein Cronjob:
 
@@ -93,11 +104,11 @@ Mit `"state":"idle"` geht es wieder aus. Alle Zustände stehen in [`states.py`](
    OLLAMA_MODEL=qwen2.5:7b
    ```
 3. Bridge neu starten. Wird ein Build rot, holt die Bridge das Log, lässt es von der KI erklären und färbt das Licht rot (oder orange, wenn der Test nur manchmal fehlschlägt).
-4. Wie gut ist dein Modell? `python -m agent_light.eval` prüft typische CI-Fehler und zeigt die Trefferquote.
+4. Wie gut ist dein Modell? `uv run python -m agent_light.eval` prüft typische CI-Fehler und zeigt die Trefferquote.
 
 > **Laptop zu schwach oder zu wenig Platz?** `qwen2.5:3b` braucht nur ca. 2 GB und ist schneller, trifft aber seltener. Oder du nimmst das kostenlose Kontingent von Google Gemini: Schlüssel bei [Google AI Studio](https://aistudio.google.com/apikey) holen und in `.env` `AGENT_LIGHT_LLM=gemini` und `GEMINI_API_KEY=...` eintragen. Dann gehen die Logs allerdings an Google.
 >
-> **Kein eigenes Repo mit roten Builds?** Leg dir ein Test-Repo mit einem absichtlich kaputten Test an, oder probier die KI direkt mit `python -m agent_light.eval` aus.
+> **Kein eigenes Repo mit roten Builds?** Leg dir ein Test-Repo mit einem absichtlich kaputten Test an, oder probier die KI direkt mit `uv run python -m agent_light.eval` aus.
 
 Optional: Erklärung auch auf Discord. Im Discord-Kanal unter *Integrationen → Webhooks* eine URL erstellen und als `DISCORD_WEBHOOK_URL` in `.env` eintragen.
 
@@ -191,10 +202,10 @@ Du hast gerade Elektronik, Firmware, eine Web-Schnittstelle, CI und KI zu einem 
 | Problem | Lösung |
 |---|---|
 | LED blinkt dauerhaft weiß | Kein WLAN. Name und Passwort nochmal über die Flash-Seite (oder `config.h`) eingeben. Der ESP kann nur 2,4-GHz-WLAN. |
-| LED atmet dauerhaft weiß | WLAN ok, aber keine Bridge. Läuft `python -m agent_light`? Windows fragt beim ersten Start nach der Firewall: „Private Netzwerke“ erlauben. Mit fester IP in `config.h`: PC-IP prüfen (sie kann sich nach einem Router-Neustart ändern). |
+| LED atmet dauerhaft weiß | WLAN ok, aber keine Bridge. Läuft die Bridge (`start.bat`)? Windows fragt beim ersten Start nach der Firewall: „Private Netzwerke“ erlauben. Mit fester IP in `config.h`: PC-IP prüfen (sie kann sich nach einem Router-Neustart ändern). |
 | „Erlauben“ erscheint nicht im Simulator | Simulator unter `http://localhost:8787` öffnen. Findet der ESP die Bridge nicht (mDNS wird von manchen Routern blockiert), die PC-IP als `BRIDGE_HOST` in `config.h` eintragen. |
 | Nach dem Neu-Flashen kommt das Gerät nicht mehr rein | Normal: Es hat einen neuen Schlüssel. Im Simulator erscheint es wieder mit „Erlauben“. Vergleiche den Code mit dem im seriellen Monitor. |
-| Simulator bleibt im „Browser-Modus“ | Bridge läuft nicht oder unter anderem Port. `python -m agent_light` im Ordner `bridge/` starten. |
+| Simulator bleibt im „Browser-Modus“ | Bridge läuft nicht oder unter anderem Port. `start.bat` bzw. `start.sh` starten. |
 | Claude Code ändert das Licht nicht | Claude Code nach `install_hooks` neu starten. Läuft die Bridge auf einem anderen Port? Dann `--url` angeben. |
 | Farben vertauscht | RGB-LED anders belegt: Pins in `config.h` tauschen. Ring: `NEO_GRB` in `led_driver.h` auf `NEO_RGB` ändern. |
 | LED leuchtet gar nicht | Gemeinsame Anode statt Kathode? `RGB_COMMON_ANODE 1` setzen. |

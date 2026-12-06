@@ -7,6 +7,7 @@ import secrets
 import sys
 import threading
 import webbrowser
+from pathlib import Path
 
 import uvicorn
 
@@ -46,6 +47,8 @@ def ensure_token(path: str = ".env") -> str:
 
 
 def main() -> None:
+    # .env, devices.json und Verlauf liegen immer in bridge/, egal von wo aus gestartet wird
+    os.chdir(Path(__file__).resolve().parents[1])
     load_env()
     token = ensure_token()
     host = os.environ.get("AGENT_LIGHT_HOST", "0.0.0.0")

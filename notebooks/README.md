@@ -12,9 +12,11 @@ Hier baust du Agent Light Schritt für Schritt selbst. Wir geben das Gerüst vor
 Starten:
 
 ```bash
-pip install jupyterlab
+uv sync              # einmal im Hauptordner, bringt Jupyter mit
 cd notebooks
-jupyter lab
+uv run jupyter lab
 ```
+
+Ohne uv: `pip install jupyterlab`, dann `jupyter lab`.
 
 Oder in VS Code die `.ipynb`-Datei öffnen. Lösungen liegen daneben als `*_loesung.ipynb`, erst selbst probieren.
