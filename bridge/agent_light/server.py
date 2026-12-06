@@ -19,8 +19,9 @@ import logging
 import os
 from contextlib import asynccontextmanager
 from pathlib import Path
+from urllib.parse import urlparse
 
-from fastapi import FastAPI, Header, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, Header, HTTPException, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, JSONResponse, Response
 from pydantic import BaseModel
 
@@ -34,6 +35,10 @@ from .sources.github_poll import GitHubPoller, Run, fetch_failed_log
 
 log_ = logging.getLogger("agent_light")
 SIM_DIR = Path(__file__).resolve().parents[2] / "simulator"
+
+
+def is_local(host: str) -> bool:
+    return host in ("127.0.0.1", "::1", "localhost")
 
 
 class Utf8JSON(JSONResponse):
@@ -175,13 +180,19 @@ def create_app(engine: Engine | None = None, token: str | None = None,
     app = FastAPI(title="Agent Light Bridge", lifespan=lifespan, default_response_class=Utf8JSON)
     app.state.engine, app.state.hub, app.state.analyst = engine, hub, analyst
 
-    def check(auth: str | None):
-        if token and not hmac.compare_digest((auth or "").encode(), f"Bearer {token}".encode()):
+    def check(auth: str | None, request: Request | None = None):
+        if not token:
+            return
+        # Vom eigenen PC (Claude-Hooks, eigene Skripte) braucht es kein Token. Das Token schützt
+        # nur gegen andere Geräte im WLAN. So muss niemand das Token in seine Shell exportieren.
+        if request is not None and is_local(request.client.host if request.client else ""):
+            return
+        if not hmac.compare_digest((auth or "").encode(), f"Bearer {token}".encode()):
             raise HTTPException(401, "falsches oder fehlendes Token")
 
     @app.post("/hooks/claude")
-    async def claude_hook(payload: dict, authorization: str | None = Header(None)):
-        check(authorization)
+    async def claude_hook(payload: dict, request: Request, authorization: str | None = Header(None)):
+        check(authorization, request)
         state, known = claude_hooks.to_state(payload)
         if known:
             src = claude_hooks.source_id(payload)
@@ -195,8 +206,8 @@ def create_app(engine: Engine | None = None, token: str | None = None,
         return Response(status_code=200)
 
     @app.post("/events")
-    async def event(ev: EventIn, authorization: str | None = Header(None)):
-        check(authorization)
+    async def event(ev: EventIn, request: Request, authorization: str | None = Header(None)):
+        check(authorization, request)
         try:
             engine.set(ev.source, ev.state, ev.detail)
         except ValueError as e:
@@ -243,7 +254,13 @@ def create_app(engine: Engine | None = None, token: str | None = None,
 
     @app.websocket("/ws")
     async def ws(sock: WebSocket):
-        if token and not hmac.compare_digest(sock.query_params.get("token", "").encode(), token.encode()):
+        # Simulator im Browser auf diesem PC: ohne Token, aber nur von der eigenen Seite (Origin),
+        # damit fremde Webseiten nicht mithören.
+        origin = sock.headers.get("origin", "")
+        local_page = is_local(sock.client.host if sock.client else "") and (
+            not origin or urlparse(origin).hostname in ("localhost", "127.0.0.1", "::1"))
+        if token and not local_page and not hmac.compare_digest(
+                sock.query_params.get("token", "").encode(), token.encode()):
             await sock.close(code=4401)
             return
         await sock.accept()
