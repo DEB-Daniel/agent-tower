@@ -154,3 +154,26 @@ def test_hub_closes_hanging_device():
         return hub, ws
     hub, ws = asyncio.run(go())
     assert ws not in hub.clients and ws.closed
+
+
+def test_local_hooks_need_no_token_but_lan_does():
+    app = create_app(Engine(), token="geheim", tick_s=0, provider=None, repos=[])
+    local = TestClient(app, client=("127.0.0.1", 5000))
+    lan = TestClient(app, client=("192.168.1.23", 5000))
+    ev = {"hook_event_name": "PermissionRequest", "session_id": "abc12345", "cwd": "/x/proj"}
+    assert local.post("/hooks/claude", json=ev).status_code == 200
+    assert lan.post("/hooks/claude", json=ev).status_code == 401
+    assert local.post("/events", json={"source": "s", "state": "ci_running"}).status_code == 200
+    assert local.get("/state").status_code == 401   # Debug-Daten bleiben geschützt
+
+
+def test_local_simulator_ws_without_token_but_not_foreign_page():
+    import pytest
+    from starlette.websockets import WebSocketDisconnect as Gone
+
+    app = create_app(Engine(), token="geheim", tick_s=0, provider=None, repos=[])
+    local = TestClient(app, client=("127.0.0.1", 5000))
+    with local.websocket_connect("/ws", headers={"origin": "http://localhost:8787"}) as ws:
+        assert "light" in json.loads(ws.receive_text())
+    with pytest.raises(Gone), local.websocket_connect("/ws", headers={"origin": "https://boese.example"}) as ws:
+        ws.receive_text()

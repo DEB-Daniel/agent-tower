@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import json
 import shutil
+import sys
 from pathlib import Path
 
 from .sources.claude_hooks import MAP
@@ -104,6 +105,8 @@ def main(argv: list[str] | None = None) -> None:
     print(f"{n} Hooks {verb}: {path}")
     if not a.remove:
         print("Claude Code neu starten, dann reagiert das Licht.")
+        print("\nBonus: Claude darf dich selbst rufen (MCP), in allen Projekten:")
+        print(f'  claude mcp add --scope user agent-light -- "{sys.executable}" -m agent_light.mcp_server')
 
 
 if __name__ == "__main__":
