@@ -76,3 +76,28 @@ def test_late_analysis_does_not_override_newer_build():
     an = Analyst(e, Fake([GOOD]))
     asyncio.run(an.handle("linus/proj", LOG, "", still_current=lambda: False))
     assert e.frame()["light"]["state"] == "ci_running"
+
+
+def test_rules_give_hint_to_model():
+    from agent_light.ai import hints
+    log = "ModuleNotFoundError: No module named 'requests'"
+    assert hints.find(log)[0][0] == "dependency"
+    p = Fake([GOOD])
+    asyncio.run(analyze(p, log))
+    assert "Hinweise aus Regeln" in p.calls[0] and "dependency" in p.calls[0]
+
+
+def test_no_hint_for_plain_test_failure():
+    p = Fake([GOOD])
+    asyncio.run(analyze(p, LOG))
+    assert "Hinweise aus Regeln" not in p.calls[0]
+
+
+def test_failing_test_filled_from_log():
+    a = asyncio.run(analyze(Fake([GOOD.replace('"tests/test_math.py::test_add"', "null")]), LOG))
+    assert a.failing_test == "test_add"
+
+
+def test_rule_used_when_model_fails():
+    a = asyncio.run(analyze(Fake(["x", "y"]), "Error: No space left on device"))
+    assert a.category == "infra" and 0 < a.confidence < 0.5
