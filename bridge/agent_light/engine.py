@@ -96,6 +96,19 @@ class Engine:
                        else (top.source if top else "")),
         }
 
+    def sessions(self) -> list[dict]:
+        """Alle Quellen für die Übersicht im Simulator, wichtigste zuerst.
+
+        Anders als das Licht zeigt die Liste auch, was der Fokus-Modus ausblendet,
+        damit man den Stand aller Repos sieht. Solche Einträge sind mit hidden markiert.
+        """
+        self._expire()
+        es = sorted(self.entries.values(), key=lambda e: (LOOKS[e.state].priority, e.since), reverse=True)
+        return [{"source": e.source, "state": e.state, "detail": e.detail,
+                 "age_s": round(self.clock() - e.since, 1),
+                 "hidden": self.focus and not LOOKS[e.state].critical}
+                for e in es]
+
     def snapshot(self) -> list[dict]:
         self._expire()
         return [{"source": e.source, "state": e.state, "detail": e.detail,

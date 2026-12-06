@@ -188,3 +188,22 @@ def test_simulator_buttons_work_from_localhost_without_token():
                        ("/events", {"source": "ci:x", "state": "ci_passed"})]:
         assert pc.post(path, json=body).status_code == 200, path
         assert lan.post(path, json=body).status_code == 401, path
+
+
+def test_sessions_lists_all_projects():
+    """Übersicht im Simulator: jede Sitzung mit Projektname, auch die im Fokus-Modus ausgeblendeten."""
+    app = create_app(Engine(), token="geheim", tick_s=0, provider=None, repos=[])
+    local = TestClient(app, client=("127.0.0.1", 5000), base_url="http://localhost:8787")
+    local.post("/hooks/claude", json={"hook_event_name": "UserPromptSubmit", "session_id": "aaaa1111",
+                                      "cwd": "/home/linus/open-plot"})
+    local.post("/hooks/claude", json={"hook_event_name": "PermissionRequest", "session_id": "bbbb2222",
+                                      "cwd": "/home/linus/robodog"})
+    local.post("/button", json={"press": "long"})        # Fokus-Modus an
+    d = local.get("/sessions").json()                      # vom eigenen PC ohne Token
+    assert d["focus"] is True
+    assert [(s["detail"], s["state"], s["hidden"]) for s in d["sessions"]] == [
+        ("robodog", "agent_waiting", False), ("open-plot", "agent_working", True)]
+    # aus dem WLAN nur mit Token, denn die Liste verrät Ordnernamen
+    lan = TestClient(app, client=("192.168.1.20", 5000))
+    assert lan.get("/sessions").status_code == 401
+    assert lan.get("/sessions", headers={"Authorization": "Bearer geheim"}).status_code == 200
