@@ -52,6 +52,14 @@ Deine bisherigen Einstellungen bleiben erhalten, vorher wird eine Sicherung `.ba
 
 Test: Claude Code starten, eine Aufgabe geben. Der Simulator wird lila gedimmt. Fragt Claude nach einer Erlaubnis, atmet das Licht lila.
 
+**Gemini CLI statt Claude?** Geht auch, und [Gemini CLI](https://github.com/google-gemini/gemini-cli) ist mit Google-Konto kostenlos:
+
+```bash
+python -m agent_light.install_hooks --gemini
+```
+
+Lila atmet dann, wenn Gemini um Erlaubnis für ein Werkzeug fragt. Brichst du die Frage mit Esc ab, meldet Gemini das nicht: Dann atmet das Licht weiter, bis du die nächste Aufgabe gibst oder kurz den Taster drückst. Beide Agenten gleichzeitig sind kein Problem, jeder bekommt eine eigene Quelle.
+
 **Bonus:** Claude soll dich selbst rufen können, wenn es eine Entscheidung braucht:
 
 ```bash

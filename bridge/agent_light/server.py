@@ -1,7 +1,7 @@
 """HTTP/WebSocket-Server der Bridge.
 
 Endpunkte
-  POST /hooks/claude   rohes Claude-Code-Hook-JSON
+  POST /hooks/claude   rohes Claude-Code-Hook-JSON (/hooks/gemini für Gemini CLI)
   POST /events         generisches Event {"source","state","detail"} (z.B. aus Skripten/CI)
   POST /button         Taster simulieren {"press":"short|long"}
   POST /demo           Messe-Demo abspielen
@@ -32,7 +32,7 @@ from .ai.analysis import Analysis, analyze
 from .ai.history import History
 from .engine import Engine
 from .pairing import Pairing
-from .sources import claude_hooks
+from .sources import claude_hooks, gemini_hooks
 from .sources.github_poll import GitHubPoller, Run, fetch_failed_log
 
 log_ = logging.getLogger("agent_light")
@@ -208,12 +208,15 @@ def create_app(engine: Engine | None = None, token: str | None = None,
         if not hmac.compare_digest((auth or "").encode(), f"Bearer {token}".encode()):
             raise HTTPException(401, "falsches oder fehlendes Token")
 
-    @app.post("/hooks/claude")
-    async def claude_hook(payload: dict, request: Request, authorization: str | None = Header(None)):
+    @app.post("/hooks/{tool}")
+    async def agent_hook(tool: str, payload: dict, request: Request, authorization: str | None = Header(None)):
         check(authorization, request)
-        state, known = claude_hooks.to_state(payload)
+        mapper = {"claude": claude_hooks, "gemini": gemini_hooks}.get(tool)
+        if mapper is None:
+            raise HTTPException(404, "unbekannter Agent")
+        state, known = mapper.to_state(payload)
         if known:
-            src = claude_hooks.source_id(payload)
+            src = claude_hooks.source_id(payload, tool)
             if state is None:
                 engine.clear(src)
             else:
