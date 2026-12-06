@@ -7,6 +7,7 @@ Endpunkte
   POST /demo           Messe-Demo abspielen
   POST /analyze        CI-Log per KI analysieren (Demo/Eval)
   GET  /state          aktueller Frame + alle Quellen (Debug)
+  GET  /sessions       alle laufenden Sitzungen und Builds mit Projektname (Übersicht im Simulator)
   GET  /devices        gekoppelte und wartende Geräte; POST /devices/allow, /devices/forget
   WS   /ws             Geräte und Simulator: bekommen Frames, schicken hello/button
   GET  /               Web-Simulator
@@ -272,6 +273,13 @@ def create_app(engine: Engine | None = None, token: str | None = None,
         check(authorization)  # Debug-Daten (KI-Analysen) nur mit Token
         return {"frame": engine.frame(bump=False), "sources": engine.snapshot(),
                 "devices": list(hub.devices.values()), "last_analysis": analyst.last}
+
+    @app.get("/sessions")
+    async def sessions(request: Request, authorization: str | None = Header(None)):
+        # Wie die Hooks: vom eigenen PC ohne Token (Simulator), aus dem WLAN nur mit Token,
+        # denn die Liste verrät Ordnernamen.
+        check(authorization, request)
+        return {"focus": engine.focus, "sessions": engine.sessions()}
 
     warned: set[str] = set()  # jedes wartende Gerät nur einmal im Log melden
 
