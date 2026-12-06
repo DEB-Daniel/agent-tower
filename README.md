@@ -62,7 +62,7 @@ Wie gut ist die KI? `python -m agent_light.eval` prüft 15 typische Build-Fehler
 
 Kostenlose KI: [Ollama](https://ollama.com) installieren, `ollama pull qwen2.5:7b`, fertig. Kein API-Key nötig.
 
-Hardware: `firmware/src/config.example.h` nach `config.h` kopieren, WLAN und PC-IP eintragen, dann `pio run -e esp32c3 -t upload`.
+Hardware mit Schaltplänen für RGB-LED und LED-Streifen: siehe [Bau-Anleitung](docs/ANLEITUNG.md).
 
 ## Entwicklung
 
