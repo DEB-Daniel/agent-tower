@@ -23,17 +23,17 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em}
 </style></head><body><main>
 <p class="mut small"><a href="../">Agent Light</a> · Flashen im Browser</p>
 <h1>Firmware aufspielen, ohne etwas zu installieren</h1>
-<p>Board per USB anschließen, Knopf drücken, WLAN eintragen. Fertig. Du brauchst nur Chrome, Edge oder Firefox am Computer (nicht am iPhone).</p>
+<p>Board per USB anschließen, Knopf drücken, WLAN eintragen. Fertig. Du brauchst nur Chrome oder Edge am Computer (nicht Firefox, nicht am Handy).</p>
 
 <h2>1. Welche LED hast du?</h2>
 <div class="pick">
  <div class="card"><h3>LED-Ring (Standard)</h3><p class="small mut">WS2812, 8 LEDs, Daten an GPIO 7 (ESP32-C3) bzw. D2 (ESP8266)</p>
   <esp-web-install-button manifest="manifest-ring.json"><button slot="activate" class="btn">Auf das Board spielen</button>
-  <span slot="unsupported">Dein Browser kann das nicht. Bitte Chrome, Edge oder Firefox am Computer nehmen.</span>
+  <span slot="unsupported">Dein Browser kann das nicht. Bitte Chrome oder Edge am Computer nehmen.</span>
   <span slot="not-allowed">Das geht nur über https.</span></esp-web-install-button></div>
  <div class="card"><h3>Einzelne RGB-LED</h3><p class="small mut">gemeinsame Kathode, Rot/Grün/Blau an GPIO 3/4/5 bzw. D6/D7/D5</p>
   <esp-web-install-button manifest="manifest-rgb.json"><button slot="activate" class="btn">Auf das Board spielen</button>
-  <span slot="unsupported">Dein Browser kann das nicht. Bitte Chrome, Edge oder Firefox am Computer nehmen.</span>
+  <span slot="unsupported">Dein Browser kann das nicht. Bitte Chrome oder Edge am Computer nehmen.</span>
   <span slot="not-allowed">Das geht nur über https.</span></esp-web-install-button></div>
 </div>
 
