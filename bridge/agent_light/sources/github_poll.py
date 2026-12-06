@@ -103,11 +103,12 @@ class GitHubPoller:
             if state is None:  # abgebrochen/übersprungen: Anzeige löschen
                 self.on_state(f"ci:{repo}", "idle", "")
                 continue
-            if first and state in ("ci_passed", "ci_failed"):
-                # Beim Start alte, abgeschlossene Runs nicht neu "feiern"/"alarmieren"
+            if first and state == "ci_passed":
+                # Beim Start alte grüne Runs nicht neu "feiern"
                 continue
             self.on_state(f"ci:{repo}", state, f"{run.name} @ {run.branch} ({run.sha})")
-            if state == "ci_failed" and self.on_failure:
+            # Rot beim Start: anzeigen (main ist ja kaputt), aber nicht erneut analysieren
+            if state == "ci_failed" and self.on_failure and not first:
                 t = asyncio.create_task(self.on_failure(run))
                 self._tasks.add(t)
                 t.add_done_callback(self._tasks.discard)

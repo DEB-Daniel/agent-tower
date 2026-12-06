@@ -1,13 +1,13 @@
 // LED-Abstraktion: main.cpp kennt nur LedDriver. Welche Hardware, entscheidet ein Build-Flag.
 #pragma once
 #include <Arduino.h>
-#include "config.h"
+#include "settings.h"
 
 class LedDriver {
  public:
   virtual void begin() = 0;
   virtual int count() const = 0;
-  virtual void set(int i, uint8_t r, uint8_t g, uint8_t b) = 0;  // Werte schon gamma-korrigiert
+  virtual void set(int i, uint8_t r, uint8_t g, uint8_t b) = 0;  // Werte 0–255, linear (keine Gamma-Korrektur)
   virtual void show() = 0;
   virtual ~LedDriver() {}
 };

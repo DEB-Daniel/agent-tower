@@ -79,3 +79,11 @@ def test_same_priority_newest_wins():
     c.t += 1
     e.set("agent:a", "agent_done")
     assert e.frame()["reason"].startswith("agent:a")
+
+
+def test_flaky_stays_until_next_build():
+    t = [0.0]
+    e = Engine(clock=lambda: t[0])
+    e.set("ci:a/b", "ci_flaky")
+    t[0] = 24 * 3600
+    assert e.frame()["light"]["state"] == "ci_flaky"

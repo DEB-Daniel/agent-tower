@@ -76,7 +76,7 @@ class Analyst:
             return None
         self.history.add(repo, a.category, a.failing_test, a.summary)
         self.last = {"repo": repo, **a.model_dump()}
-        if still_current():  # inzwischen neuer Build? Dann Licht nicht mehr anfassen
+        if still_current():  # inzwischen neuer Build oder quittiert? Dann Licht nicht mehr anfassen
             self.engine.set(f"ci:{repo}", "ci_flaky" if a.is_flaky else "ci_failed", a.summary)
         if self.webhook:
             try:
@@ -104,6 +104,15 @@ class Hub:
         except Exception:
             self.clients.discard(ws)
             self.devices.pop(ws, None)
+            # schließen, sonst hält der Ping/Pong das Gerät "verbunden", ohne dass Frames kommen
+            asyncio.create_task(self._close(ws))
+
+    @staticmethod
+    async def _close(ws: WebSocket) -> None:
+        try:
+            await asyncio.wait_for(ws.close(code=1011), timeout=1)
+        except Exception:
+            pass
 
     async def push(self, force: bool = False) -> dict:
         f = self.engine.frame()
@@ -137,7 +146,9 @@ def create_app(engine: Engine | None = None, token: str | None = None,
             log_.warning("Logs von %s nicht abrufbar: %s", run.repo, e)
             return
         await analyst.handle(run.repo, text, f"{run.name} @ {run.branch} ({run.sha})", run.url,
-                             still_current=lambda: poller._seen.get(run.repo, (None,))[0] == run.id)
+                             # gleicher Run und noch nicht per Taster quittiert
+                             still_current=lambda: poller._seen.get(run.repo, (None,))[0] == run.id
+                             and f"ci:{run.repo}" in engine.entries)
         await hub.push()
 
     poller = GitHubPoller(repos, engine.set, on_failure, gh_token,
@@ -165,7 +176,7 @@ def create_app(engine: Engine | None = None, token: str | None = None,
     app.state.engine, app.state.hub, app.state.analyst = engine, hub, analyst
 
     def check(auth: str | None):
-        if token and not hmac.compare_digest(auth or "", f"Bearer {token}"):
+        if token and not hmac.compare_digest((auth or "").encode(), f"Bearer {token}".encode()):
             raise HTTPException(401, "falsches oder fehlendes Token")
 
     @app.post("/hooks/claude")
@@ -232,7 +243,7 @@ def create_app(engine: Engine | None = None, token: str | None = None,
 
     @app.websocket("/ws")
     async def ws(sock: WebSocket):
-        if token and not hmac.compare_digest(sock.query_params.get("token", ""), token):
+        if token and not hmac.compare_digest(sock.query_params.get("token", "").encode(), token.encode()):
             await sock.close(code=4401)
             return
         await sock.accept()
