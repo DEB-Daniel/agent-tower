@@ -101,3 +101,16 @@ def test_failing_test_filled_from_log():
 def test_rule_used_when_model_fails():
     a = asyncio.run(analyze(Fake(["x", "y"]), "Error: No space left on device"))
     assert a.category == "infra" and 0 < a.confidence < 0.5
+
+
+def test_rule_used_when_model_unreachable():
+    import httpx
+
+    class Down:
+        name = "down"
+
+        async def complete(self, *a):
+            raise httpx.ConnectError("Ollama aus")
+
+    a = asyncio.run(analyze(Down(), "ModuleNotFoundError: No module named 'x'"))
+    assert a.category == "dependency" and "nicht erreichbar" in a.root_cause

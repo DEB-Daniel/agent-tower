@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 from typing import Literal
 
+import httpx
 from pydantic import BaseModel, Field, ValidationError
 
 from . import hints
@@ -73,7 +74,11 @@ async def analyze(provider: Provider, raw_log: str, meta: str = "", history: str
     for _ in range(retries + 1):
         p = prompt if not last_err else (
             prompt + f"\n\nDeine letzte Antwort war ungültig ({last_err}). Nur gültiges JSON!")
-        text = await provider.complete(SYSTEM, p, SCHEMA)
+        try:
+            text = await provider.complete(SYSTEM, p, SCHEMA)
+        except httpx.HTTPError as e:  # z. B. Ollama läuft nicht
+            last_err = f"KI nicht erreichbar: {type(e).__name__}"
+            break
         try:
             a = parse(text)
             if a.category == "flaky":
@@ -85,6 +90,6 @@ async def analyze(provider: Provider, raw_log: str, meta: str = "", history: str
             last_err = str(e)[:300]
     # KI unbrauchbar: wenigstens die Regel nutzen
     return Analysis(category=hits[0][0] if hits else "unknown", confidence=0.3 if hits else 0,
-                    summary="KI-Antwort war nicht auswertbar.", root_cause=last_err,
+                    summary="KI nicht erreichbar oder Antwort nicht auswertbar.", root_cause=last_err,
                     failing_test=hints.failing_test(raw_log), is_flaky=bool(hits) and hits[0][0] == "flaky",
                     fix_suggestion="Log selbst ansehen.")
