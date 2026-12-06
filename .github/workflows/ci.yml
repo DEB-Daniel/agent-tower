@@ -17,11 +17,13 @@ jobs:
       - name: Tests
         run: python -m pytest -q
   firmware:
-    name: Firmware (${{ matrix.env }})
+    name: Firmware (${{ matrix.env }}, ${{ matrix.led }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
-      matrix: {env: [esp32c3, esp8266]}
+      matrix:
+        env: [esp32c3, esp8266]
+        led: [rgb, strip]
     defaults: {run: {working-directory: firmware}}
     steps:
       - uses: actions/checkout@v4
@@ -30,3 +32,5 @@ jobs:
       - run: pip install platformio
       - run: cp src/config.example.h src/config.h
       - run: pio run -e ${{ matrix.env }}
+        env:
+          PLATFORMIO_BUILD_FLAGS: ${{ matrix.led == 'strip' && '-DLED_STRIP -DLED_COUNT=8' || '' }}
