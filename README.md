@@ -41,6 +41,7 @@ Claude Code ─(HTTP-Hook)─┐
 GitHub Actions ─(Poll)───┤─► bridge/  (Python, läuft auf dem PC) ─WebSocket─► ESP32-C3 / ESP8266 + LED
 Taster am Gerät ─────────┘      ├─► KI-Analyse: Ollama lokal (kostenlos) / Gemini / OpenAI / Claude
                                 ├─► Discord-Webhook (optional)
+                                ├─► Sprachansage am PC / Echo per Bluetooth
                                 └─► simulator/  (Browser, gleiches Protokoll)
 ```
 

@@ -26,7 +26,7 @@ from fastapi import FastAPI, Header, HTTPException, Request, WebSocket, WebSocke
 from fastapi.responses import FileResponse, JSONResponse, Response
 from pydantic import BaseModel
 
-from . import demo, discovery, sinks_discord
+from . import demo, discovery, sinks_discord, sinks_voice
 from .ai import providers
 from .ai.analysis import Analysis, analyze
 from .ai.history import History
@@ -141,8 +141,12 @@ class Hub:
 
 def create_app(engine: Engine | None = None, token: str | None = None,
                tick_s: float = 0.5, provider="env", repos: list[str] | None = None,
-               pairing: Pairing | None = None, announce_port: int | None = None) -> FastAPI:
+               pairing: Pairing | None = None, announce_port: int | None = None,
+               voice: sinks_voice.Voice | None = None) -> FastAPI:
     engine = engine or Engine()
+    voice = voice if voice is not None else sinks_voice.from_env()
+    if voice:
+        engine.listeners.append(voice.on_change)
     token = token if token is not None else os.environ.get("AGENT_LIGHT_TOKEN", "")
     hub = Hub(engine)
     pairing = pairing or Pairing(os.environ.get("AGENT_LIGHT_DEVICES") or None)

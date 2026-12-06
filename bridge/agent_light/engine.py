@@ -28,6 +28,8 @@ class Engine:
     entries: dict[str, Entry] = field(default_factory=dict)
     focus: bool = False
     seq: int = 0
+    # Werden bei jedem echten Zustandswechsel einer Quelle aufgerufen (z. B. Sprachansage)
+    listeners: list[Callable[..., None]] = field(default_factory=list)
 
     # ---------- Eingänge ----------
     def set(self, source: str, state: str, detail: str = "") -> None:
@@ -40,6 +42,12 @@ class Engine:
         if not detail and old:  # z. B. Stop-Event ohne cwd: Projektname behalten
             detail = old.detail
         self.entries[source] = Entry(source, state, self.clock(), detail)
+        if old is None or old.state != state:
+            for fn in self.listeners:
+                try:
+                    fn(source, state, detail, self.focus)
+                except Exception:  # eine kaputte Ausgabe darf das Licht nie aufhalten
+                    pass
 
     def clear(self, source: str) -> None:
         self.entries.pop(source, None)
