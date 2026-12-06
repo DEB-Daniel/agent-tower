@@ -52,7 +52,7 @@ cp .env.example .env            # optional: Repos, Token, KI-Anbieter
 python -m agent_light           # http://localhost:8787 öffnet den Simulator
 ```
 
-Claude Code verbinden: Inhalt von [`examples/claude-settings.json`](examples/claude-settings.json) in `~/.claude/settings.json` übernehmen. Ab jetzt leuchtet der Simulator, sobald Claude arbeitet oder dich fragt.
+Claude Code verbinden: `python -m agent_light.install_hooks` trägt die Hooks ein (deine Einstellungen bleiben erhalten). Ab jetzt leuchtet der Simulator, sobald Claude arbeitet oder dich fragt.
 
 Mit ESP-Gerät im WLAN: in `.env` ein `AGENT_LIGHT_TOKEN` setzen (nur Buchstaben und Ziffern). Ohne Token ist die Bridge aus Sicherheitsgründen nur auf deinem PC erreichbar. Das Token muss auch in der Shell gesetzt sein, aus der du Claude Code startest (`export AGENT_LIGHT_TOKEN=...`), und im Simulator hängst du `?token=...` an die Adresse.
 

@@ -1,0 +1,37 @@
+import json
+from pathlib import Path
+
+from agent_light import install_hooks as ih
+
+EXAMPLE = Path(__file__).resolve().parents[2] / "examples" / "claude-settings.json"
+
+
+def test_example_file_matches_generator():
+    assert json.loads(EXAMPLE.read_text(encoding="utf-8")) == ih.example()
+
+
+def test_install_keeps_foreign_settings_and_is_idempotent():
+    mine = {"theme": "dark", "hooks": {"Stop": [{"hooks": [{"type": "command", "command": "notify-send fertig"}]}]}}
+    s, n = ih.install(mine)
+    assert n == len(ih.EVENTS) and s["theme"] == "dark"
+    assert {"type": "command", "command": "notify-send fertig"} in [h for g in s["hooks"]["Stop"] for h in g["hooks"]]
+    s2, n2 = ih.install(s)
+    assert n2 == 0 and s2 == s
+
+
+def test_remove_leaves_only_foreign_hooks():
+    mine = {"hooks": {"Stop": [{"hooks": [{"type": "command", "command": "x"}]}]}}
+    s, _ = ih.install(mine)
+    back, n = ih.remove(s)
+    assert n == len(ih.EVENTS) and back == mine
+
+
+def test_cli_writes_backup(tmp_path, capsys):
+    target = tmp_path / ".claude" / "settings.local.json"
+    target.parent.mkdir()
+    target.write_text('{"model": "opus"}', encoding="utf-8")
+    ih.main(["--project", str(tmp_path)])
+    assert json.loads(target.read_text(encoding="utf-8"))["model"] == "opus"
+    assert (tmp_path / ".claude" / "settings.local.json.bak").exists()
+    ih.main(["--project", str(tmp_path)])
+    assert "Nichts zu tun" in capsys.readouterr().out

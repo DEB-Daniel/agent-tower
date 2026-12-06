@@ -30,11 +30,16 @@ Dann http://localhost:8787 öffnen. Oben rechts steht „mit Bridge verbunden“
 
 ## 2. Claude Code verbinden
 
-Claude Code kann bei jedem Schritt eine kleine Nachricht an die Bridge schicken (*Hooks*). Dafür den Inhalt von [`examples/claude-settings.json`](../examples/claude-settings.json) in deine `~/.claude/settings.json` übernehmen. Hast du dort schon `"hooks"`, die Einträge zusammenführen.
+Claude Code kann bei jedem Schritt eine kleine Nachricht an die Bridge schicken (*Hooks*). Ein Befehl trägt sie ein (im Ordner `bridge/`, venv aktiv):
+
+```bash
+python -m agent_light.install_hooks             # für alle Projekte
+python -m agent_light.install_hooks --project . # oder nur für ein Projekt
+```
+
+Deine bisherigen Einstellungen bleiben erhalten, vorher wird eine Sicherung `.bak` angelegt. Austragen geht mit `--remove`. Wer lieber selbst schaut: [`examples/claude-settings.json`](../examples/claude-settings.json) zeigt, was eingetragen wird.
 
 Test: Claude Code starten, eine Aufgabe geben. Der Simulator wird lila gedimmt. Fragt Claude nach einer Erlaubnis, atmet das Licht lila.
-
-> Nur in einem Projekt testen? Dann die Datei als `.claude/settings.local.json` in dieses Projekt legen.
 
 **Bonus:** Claude soll dich selbst rufen können, wenn es eine Entscheidung braucht:
 
