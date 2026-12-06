@@ -21,7 +21,11 @@ inline void update() {
 inline bool bridge(String& host, uint16_t& port) {
   int n = MDNS.queryService("agentlight", "tcp");
   if (n <= 0) return false;
+#if defined(ESP32) && defined(ESP_ARDUINO_VERSION_MAJOR) && ESP_ARDUINO_VERSION_MAJOR >= 3
+  host = MDNS.address(0).toString();   // Arduino-ESP32 3.x
+#else
   host = MDNS.IP(0).toString();
+#endif
   port = MDNS.port(0);
   return true;
 }
