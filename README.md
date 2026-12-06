@@ -14,7 +14,7 @@ Ein Bausatz zum Selbermachen zu Hause, gebaut von Studierenden des Studiengangs 
 | Nur ausprobieren (Simulator, Notebooks) | 0 € | 2 bis 30 min |
 | Lokale KI-Fehleranalyse mit [Ollama](https://ollama.com) | 0 € | 15 min, ca. 2 bis 5 GB Download |
 | Echtes Licht: ESP32-C3 + LED-Ring, [im Browser flashen](https://deb-daniel.github.io/agent-tower/flash/) | ca. 5 bis 15 € | ein Abend + Lieferzeit |
-| Claude Code oder Gemini CLI (für „Agent wartet auf dich“) | Claude: Abo, Gemini CLI: kostenlos, **optional** | 2 min |
+| Claude Code, Gemini CLI oder Codex CLI (für „Agent wartet auf dich“) | Claude: Abo, Gemini CLI: kostenlos, Codex: ChatGPT-Konto, **optional** | 2 min |
 
 Ohne Claude Code funktioniert alles andere trotzdem: Demo, Builds von GitHub, KI-Analyse, und jedes eigene Skript kann das Licht über `POST /events` steuern.
 
@@ -73,7 +73,7 @@ uv run pytest                    # alle Tests
 
 Ohne uv geht auch `pip install -r bridge/requirements.txt` und `python -m agent_light` im Ordner `bridge/`.
 
-Claude Code verbinden: `uv run python -m agent_light.install_hooks` (ohne uv: venv aktivieren, dann `python -m …`) trägt die Hooks ein (deine Einstellungen bleiben erhalten). Ab jetzt leuchtet der Simulator, sobald Claude arbeitet oder dich fragt. Für die kostenlose [Gemini CLI](https://github.com/google-gemini/gemini-cli): `--gemini` anhängen.
+Claude Code verbinden: `uv run python -m agent_light.install_hooks` (ohne uv: venv aktivieren, dann `python -m …`) trägt die Hooks ein (deine Einstellungen bleiben erhalten). Ab jetzt leuchtet der Simulator, sobald Claude arbeitet oder dich fragt. Für die kostenlose [Gemini CLI](https://github.com/google-gemini/gemini-cli): `--gemini` anhängen, für [Codex CLI](https://github.com/openai/codex): `--codex`.
 
 Mit ESP-Gerät im WLAN: Firmware [im Browser flashen](https://deb-daniel.github.io/agent-tower/flash/), WLAN dort eintragen, im Simulator auf „Erlauben“ klicken. Die Bridge findet das Gerät von selbst, kein Token abtippen. Einstellungen wie Repos und KI-Anbieter stehen in `bridge/.env` (Vorlage: `.env.example`).
 
