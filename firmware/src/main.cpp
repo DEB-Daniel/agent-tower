@@ -119,14 +119,17 @@ static void handleButton() {
 
 // ---------- Rendern ----------
 static void paint(int i, const Light& L, uint32_t t, int idx, int n) {
-  float k = L.brightness * level(L, t, idx, n);
-  driver.set(i, gamma8(L.r / 255.f * k), gamma8(L.g / 255.f * k), gamma8(L.b / 255.f * k));
+  // Gleiche Rechnung wie im Simulator: linear, mit 3 % Mindesthelligkeit
+  float k = fmaxf(0.03f, L.brightness * level(L, t, idx, n));
+  driver.set(i, (uint8_t)(L.r * k), (uint8_t)(L.g * k), (uint8_t)(L.b * k));
 }
 
 static void render() {
   uint32_t t = millis();
   Light offline;
-  bool isOffline = !connected || (t - lastSeen > 15000 && lastSeen != 0);
+  // Offline nur, wenn die Verbindung weg ist (Heartbeat erkennt Abbrüche). Die Bridge
+  // schickt zusätzlich alle ~10 s ein Lebenszeichen.
+  bool isOffline = !connected || (lastSeen != 0 && t - lastSeen > 30000);
   if (isOffline) {
     offline.r = offline.g = offline.b = 255; offline.anim = BLINK; offline.period = 5000; offline.brightness = 0.3f;
   }

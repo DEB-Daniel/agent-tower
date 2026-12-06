@@ -50,11 +50,8 @@ class Engine:
         if not top:
             return None
         e = top[0]
-        if e.state == "agent_waiting":
-            # Ton/Atmen aus, Agent gilt weiter als aktiv bis zum nächsten Hook
-            e.state, e.since, e.acked = "agent_working", self.clock(), True
-        else:
-            self.entries.pop(e.source, None)
+        # Quittieren entfernt den Eintrag. Der nächste Hook des Agents meldet ihn neu an.
+        self.entries.pop(e.source, None)
         return f"ack:{e.source}"
 
     # ---------- Auswertung ----------
@@ -80,8 +77,7 @@ class Engine:
         light = light_dict(top.state if top else "idle")
         agent = self._ranked("agent")
         ci = self._ranked("ci")
-        agents = sorted((e for e in self.entries.values() if LOOKS[e.state].kind == "agent"),
-                        key=lambda e: e.source)
+        agents = sorted(agent, key=lambda e: e.source)  # gleiche Filter wie light/zones
         sound = "none"
         if top and not top.acked:
             sound = LOOKS[top.state].sound

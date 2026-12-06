@@ -26,7 +26,7 @@ Daraus folgt: **professionell, aber nie abschreckend.** Er soll in 30 Sekunden e
 ## 5. Licht und Farbe (Fach Nutzerverhalten)
 - **Lila gehört dem Agent.** Keine andere Bedeutung bekommt Lila.
 - Bewegung = läuft, ruhiges Licht = Ergebnis, Blinken nur bei Handlungsbedarf.
-- Muster statt nur Farbe (Rot-Grün-Schwäche): Rot blitzt doppelt, Grün leuchtet ruhig.
+- Muster statt nur Farbe (Rot-Grün-Schwäche): Rot blitzt doppelt, Grün blitzt einmal kurz und wird dann ruhig.
 - Nachts nicht nerven: gedimmte Grundhelligkeit, Fokus-Modus per langem Tastendruck.
 
 ## 6. Oberflächen (Simulator, Doku-Seiten)

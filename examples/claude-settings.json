@@ -68,6 +68,57 @@
         ]
       }
     ],
+    "PostToolUseFailure": [
+      {
+        "hooks": [
+          {
+            "type": "http",
+            "url": "http://localhost:8787/hooks/claude",
+            "timeout": 2,
+            "headers": {
+              "Authorization": "Bearer $AGENT_LIGHT_TOKEN"
+            },
+            "allowedEnvVars": [
+              "AGENT_LIGHT_TOKEN"
+            ]
+          }
+        ]
+      }
+    ],
+    "PostToolBatch": [
+      {
+        "hooks": [
+          {
+            "type": "http",
+            "url": "http://localhost:8787/hooks/claude",
+            "timeout": 2,
+            "headers": {
+              "Authorization": "Bearer $AGENT_LIGHT_TOKEN"
+            },
+            "allowedEnvVars": [
+              "AGENT_LIGHT_TOKEN"
+            ]
+          }
+        ]
+      }
+    ],
+    "SubagentStart": [
+      {
+        "hooks": [
+          {
+            "type": "http",
+            "url": "http://localhost:8787/hooks/claude",
+            "timeout": 2,
+            "headers": {
+              "Authorization": "Bearer $AGENT_LIGHT_TOKEN"
+            },
+            "allowedEnvVars": [
+              "AGENT_LIGHT_TOKEN"
+            ]
+          }
+        ]
+      }
+    ],
     "PermissionRequest": [
       {
         "hooks": [

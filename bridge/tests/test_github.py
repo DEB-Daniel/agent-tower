@@ -18,6 +18,25 @@ def wr(id, status, conclusion=None):
             "head_branch": "main", "head_sha": "abcdef123", "html_url": "u"}
 
 
+def test_cancelled_clears_and_worst_workflow_wins():
+    events = []
+
+    def runs(*rs):
+        return {"workflow_runs": list(rs)}
+    seq = iter([runs(wr(5, "in_progress")),
+                runs(wr(5, "completed", "cancelled")),
+                runs(wr(7, "completed", "success"), wr(6, "completed", "failure"))])
+    client = httpx.AsyncClient(transport=httpx.MockTransport(lambda r: httpx.Response(200, json=next(seq))))
+
+    async def go():
+        p = GitHubPoller(["a/b"], lambda *a: events.append(a[1]), client=client)
+        p._seen["a/b"] = (0, "x")   # nicht der erste Durchlauf
+        for _ in range(3):
+            await p.poll_once()
+    asyncio.run(go())
+    assert events == ["ci_running", "idle", "ci_failed"]
+
+
 def test_run_state():
     r = Run(1, "a/b", "in_progress", None, "", "", "", "")
     assert run_state(r) == "ci_running"

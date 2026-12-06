@@ -44,6 +44,7 @@ const px=[...strip.children];
 let frame=null,ws=null,t0=performance.now();
 
 // Gleiche Mathematik wie in der Firmware (firmware/src/anim.h): Helligkeitsfaktor 0..1
+let tStart=0;
 function level(anim,t,period,i=0,n=1){
  const p=(t%period)/period;
  switch(anim){
@@ -51,13 +52,17 @@ function level(anim,t,period,i=0,n=1){
   case 'blink':return p<0.5?1:0.15;
   case 'double_flash':return (p<0.08||(p>0.16&&p<0.24))?1:(p<0.4?0.1:0.6);
   case 'chase':{if(n===1)return 0.6+0.4*Math.sin(2*Math.PI*p);const pos=p*n,d=Math.min(Math.abs(i-pos),n-Math.abs(i-pos));return Math.max(0.15,1-d/2)}
-  case 'flash_then_dim':return (t-tChange)<period?1:0.3;
+  case 'flash_then_dim':return (t-tStart)<period?1:0.3;
   default:return 1;
  }
 }
-let tChange=0,lastState='';
+const since={};  // Änderungszeitpunkt pro Licht (wie "since" in der Firmware)
+function seen(key,L,t){const k=key+':'+L.state;if(!(k in since)){for(const x in since)if(x.startsWith(key+':'))delete since[x];since[k]=t}return since[k]}
+const tok=new URLSearchParams(location.search).get('token');
+const auth=tok?{'Authorization':'Bearer '+tok}:{};
 function rgb(hex,k){const n=parseInt(hex.slice(1),16);return `rgb(${(n>>16&255)*k|0},${(n>>8&255)*k|0},${(n&255)*k|0})`}
-function paint(el,L,t,i,n){
+function paint(el,L,t,i,n,key='main'){
+ tStart=seen(key,L,t);
  const k=Math.max(0.03,L.brightness*level(L.anim,t,L.period_ms,i,n));
  el.style.background=rgb(L.color,k);
  el.style.boxShadow=`0 0 ${8+40*k}px ${rgb(L.color,k)}`;
@@ -68,12 +73,12 @@ function draw(){
   const m=mode.value;
   paint(led,frame.light,t,0,1);
   led.style.display=m==='single'?'':'none';strip.style.display=m==='single'?'none':'flex';
-  if(m==='split'){px.forEach((p,i)=>paint(p,i<N/2?frame.zones.agent:frame.zones.ci,t,i%(N/2),N/2))}
+  if(m==='split'){px.forEach((p,i)=>paint(p,i<N/2?frame.zones.agent:frame.zones.ci,t,i%(N/2),N/2,i<N/2?'agent':'ci'))}
   else if(m==='segments'){
    const a=frame.agents.length?frame.agents:[frame.zones.agent];
    const ci=frame.zones.ci;
-   px.forEach((p,i)=>{ if(i===N-1){paint(p,ci,t,0,1);return}
-     const seg=Math.floor(i*a.length/(N-1)); paint(p,a[seg],t,i,N-1)});
+   px.forEach((p,i)=>{ if(i===N-1){paint(p,ci,t,0,1,'ci');return}
+     const seg=Math.floor(i*a.length/(N-1)); paint(p,a[seg],t,i,N-1,'a'+seg)});
   }
  }
  requestAnimationFrame(draw);
@@ -81,12 +86,11 @@ function draw(){
 requestAnimationFrame(draw);
 
 function connect(){
- const tok=new URLSearchParams(location.search).get('token');
  ws=new WebSocket(`ws://${location.host}/ws${tok?'?token='+encodeURIComponent(tok):''}`);
  ws.onopen=()=>{conn.textContent='verbunden';ws.send(JSON.stringify({v:1,type:'hello',device:'simulator',fw:'sim',leds:N,mode:mode.value}))};
  ws.onclose=()=>{conn.textContent='getrennt, neuer Versuch…';frame={light:{state:'offline',color:'#FFFFFF',anim:'blink',period_ms:5000,brightness:.3},zones:{agent:{state:'offline',color:'#FFFFFF',anim:'blink',period_ms:5000,brightness:.3},ci:{state:'offline',color:'#FFFFFF',anim:'blink',period_ms:5000,brightness:.3}},agents:[]};setTimeout(connect,2000)};
  ws.onmessage=e=>{const f=JSON.parse(e.data);if(f.type!=='frame')return;
-  if(f.light.state!==lastState){tChange=performance.now()-t0;lastState=f.light.state;if(f.sound!=='none')beep(f.sound)}
+  if(frame&&f.light.state!==frame.light.state&&f.sound!=='none')beep(f.sound);
   frame=f;reason.textContent=f.light.state+(f.reason?'  ·  '+f.reason:'')+(f.focus?'  ·  Fokus':'');dbg.textContent=JSON.stringify(f,null,1)};
 }
 connect();
@@ -108,6 +112,6 @@ const D=[
 $('demo').innerHTML=D.map((d,i)=>`<button data-i="${i}">${d[0]}</button>`).join('');
 $('demo').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=D[+b.dataset.i];
  const body=d[1]==='ev'?{source:'ci:demo/repo',state:d[2]}:{hook_event_name:d[2],session_id:d[1]==='hook2'?'demo-two':'demo-one',cwd:'/home/linus/'+(d[1]==='hook2'?'side-project':'agent-light')};
- fetch(d[1]==='ev'?'/events':'/hooks/claude',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})});
+ fetch(d[1]==='ev'?'/events':'/hooks/claude',{method:'POST',headers:{'Content-Type':'application/json',...auth},body:JSON.stringify(body)})});
 }</script>
 </main></body></html>

@@ -41,5 +41,3 @@ inline float level(const Light& L, uint32_t t, int i = 0, int n = 1) {
   }
 }
 
-// Gamma-Korrektur: sonst wirken niedrige Helligkeiten viel zu hell
-inline uint8_t gamma8(float x) { x = constrain(x, 0.f, 1.f); return (uint8_t)(powf(x, 2.2f) * 255.f + 0.5f); }
