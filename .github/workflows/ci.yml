@@ -16,6 +16,20 @@ jobs:
         run: ruff check .
       - name: Tests
         run: python -m pytest -q
+  notebooks:
+    name: Lern-Notebooks (Lösungen laufen durch)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -r bridge/requirements.txt nbclient ipykernel
+      - name: Lösungs-Notebooks ausführen
+        working-directory: notebooks
+        run: |
+          for nb in *_loesung.ipynb; do
+            python -c "import nbformat,sys; from nbclient import NotebookClient as C; nb=nbformat.read(sys.argv[1],4); C(nb,timeout=120,kernel_name='python3',resources={'metadata':{'path':'.'}}).execute(); print('ok', sys.argv[1])" "$nb"
+          done
   firmware:
     name: Firmware (${{ matrix.env }})
     runs-on: ubuntu-latest
