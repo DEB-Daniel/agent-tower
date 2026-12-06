@@ -17,10 +17,10 @@
 #define FW_VERSION "0.1.0"
 #define MAX_AGENTS 8
 
-#ifdef LED_STRIP
-StripDriver driver;
+#ifdef LED_RGB
+RgbPwmDriver driver;   // Minimal-Variante: eine RGB-LED
 #else
-RgbPwmDriver driver;
+StripDriver driver;    // Standard: WS2812-Ring
 #endif
 
 WebSocketsClient ws;

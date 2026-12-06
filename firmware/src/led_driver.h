@@ -31,16 +31,22 @@ class RgbPwmDriver : public LedDriver {
   }
 };
 
-#ifdef LED_STRIP
+#ifndef LED_RGB
 #include <Adafruit_NeoPixel.h>
 #ifndef LED_COUNT
 #define LED_COUNT 8
 #endif
-// WS2812/NeoPixel-Streifen oder -Ring
+#if LED_COUNT > 16
+#error "Mehr als 16 LEDs brauchen ein eigenes 5-V-Netzteil, USB reicht nicht."
+#endif
+#ifndef STRIP_MAX_BRIGHTNESS
+#define STRIP_MAX_BRIGHTNESS 128   // Obergrenze 0–255: WS2812 sind sehr hell, USB liefert max. 500 mA
+#endif
+// WS2812/NeoPixel-Ring oder -Streifen (Standard)
 class StripDriver : public LedDriver {
   Adafruit_NeoPixel px{LED_COUNT, PIN_STRIP, NEO_GRB + NEO_KHZ800};
  public:
-  void begin() override { px.begin(); px.clear(); px.show(); }
+  void begin() override { px.begin(); px.setBrightness(STRIP_MAX_BRIGHTNESS); px.clear(); px.show(); }
   int count() const override { return LED_COUNT; }
   void set(int i, uint8_t r, uint8_t g, uint8_t b) override { px.setPixelColor(i, r, g, b); }
   void show() override { px.show(); }

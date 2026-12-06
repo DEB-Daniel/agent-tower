@@ -40,7 +40,7 @@ Der Mikrocontroller zeigt nur an. Logik, Schlüssel und KI bleiben auf dem PC: D
 | [`protocol/`](protocol/schema.json) | Nachrichtenformat (JSON-Schema) |
 | [`bridge/`](bridge/) | Statusmaschine, Hooks, GitHub-Polling, KI-Analyse, Discord, Tests |
 | [`simulator/`](simulator/index.html) | Web-Vorschau der LED, ersetzt die Hardware beim Entwickeln |
-| [`firmware/`](firmware/) | PlatformIO, ESP32-C3 (Ziel) und ESP8266, RGB-LED oder WS2812-Streifen |
+| [`firmware/`](firmware/) | PlatformIO, ESP32-C3 (Ziel) und ESP8266, WS2812-Ring (Standard) oder einzelne RGB-LED |
 | [`examples/`](examples/claude-settings.json) | Hook-Konfiguration für Claude Code |
 
 ## Schnellstart
@@ -62,7 +62,7 @@ Wie gut ist die KI? `python -m agent_light.eval` prüft 15 typische Build-Fehler
 
 Kostenlose KI: [Ollama](https://ollama.com) installieren, `ollama pull qwen2.5:7b`, fertig. Kein API-Key nötig.
 
-Hardware mit Schaltplänen für RGB-LED und LED-Streifen: siehe [Bau-Anleitung](docs/ANLEITUNG.md).
+Hardware mit Schaltplänen für LED-Ring (Standard) und RGB-LED: siehe [Bau-Anleitung](docs/ANLEITUNG.md).
 
 ## Entwicklung
 

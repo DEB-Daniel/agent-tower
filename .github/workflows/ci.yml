@@ -46,4 +46,4 @@ jobs:
       - run: pip install platformio
       - run: pio run -e ${{ matrix.env }}
         env:
-          PLATFORMIO_BUILD_FLAGS: ${{ matrix.led == 'strip' && '-DLED_STRIP -DLED_COUNT=8' || '' }}
+          PLATFORMIO_BUILD_FLAGS: ${{ matrix.led == 'rgb' && '-DLED_RGB' || '' }}
