@@ -53,3 +53,14 @@ def test_ensure_token_writes_env_once(tmp_path, monkeypatch):
     assert len(t) == 16 and f"AGENT_LIGHT_TOKEN={t}" in env and "OLLAMA_MODEL=qwen2.5:3b" in env
     assert env.count("AGENT_LIGHT_TOKEN=") == 1
     assert ensure_token() == t and os.environ["AGENT_LIGHT_TOKEN"] == t
+
+
+def test_pending_is_capped_and_expires():
+    t = [0.0]
+    p = Pairing(clock=lambda: t[0])
+    for i in range(8):
+        p.check(f"dev{i}", KEY)
+    assert len(p.overview()["pending"]) == 5
+    t[0] = 601
+    p.check("neu", KEY)
+    assert [x["device"] for x in p.overview()["pending"]] == ["neu"]
