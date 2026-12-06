@@ -13,11 +13,16 @@ jobs:
     environment: {name: github-pages, url: "${{ steps.d.outputs.page_url }}"}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install platformio
       - name: Seite zusammenbauen
         run: |
           mkdir -p _site/simulator
           cp -r docs/site/. _site/
           cp simulator/index.html _site/simulator/index.html
+      - name: Firmware für die Flash-Seite bauen
+        run: bash firmware/web/build.sh _site/flash
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with: {path: _site}

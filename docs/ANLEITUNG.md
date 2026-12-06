@@ -132,6 +132,10 @@ Das längste Bein der LED ist die gemeinsame Kathode und kommt an GND. Hast du e
 
 ### Flashen
 
+**Am einfachsten: im Browser.** Auf der [Flash-Seite](https://deb-daniel.github.io/agent-tower/flash/) Board einstecken, Variante wählen, auf „Auf das Board spielen“ klicken und danach WLAN-Name und Passwort eingeben. Dann die Bridge starten und im Simulator das neue Gerät **erlauben**. Keine Installation, kein `config.h`, keine IP.
+
+**Selbst bauen** (wenn du die Firmware ändern willst):
+
 1. [PlatformIO](https://platformio.org/install/cli) installieren (oder die VS-Code-Erweiterung).
 2. `firmware/src/config.example.h` nach `config.h` kopieren und WLAN-Name und Passwort eintragen.
 3. IP und Token des PCs: Beides zeigt die Bridge beim Start im Terminal an (`Im WLAN unter 192.168.… Gerät mit config.h: BRIDGE_TOKEN "…"`). Das Token erzeugt sie beim ersten Start selbst und merkt es sich in `bridge/.env`.

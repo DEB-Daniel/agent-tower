@@ -13,7 +13,7 @@ Ein Bausatz zum Selbermachen zu Hause, gebaut von Studierenden des Studiengangs 
 |---|---|---|
 | Nur ausprobieren (Simulator, Notebooks) | 0 € | 2 bis 30 min |
 | Lokale KI-Fehleranalyse mit [Ollama](https://ollama.com) | 0 € | 15 min, ca. 2 bis 5 GB Download |
-| Echtes Licht: ESP32-C3 + LED-Ring | ca. 5 bis 15 € | ein Abend + Lieferzeit |
+| Echtes Licht: ESP32-C3 + LED-Ring, [im Browser flashen](https://deb-daniel.github.io/agent-tower/flash/) | ca. 5 bis 15 € | ein Abend + Lieferzeit |
 | Claude Code (für „Agent wartet auf dich“) | kostenpflichtiges Claude-Abo, **optional** | 2 min |
 
 Ohne Claude Code funktioniert alles andere trotzdem: Demo, Builds von GitHub, KI-Analyse, und jedes eigene Skript kann das Licht über `POST /events` steuern.

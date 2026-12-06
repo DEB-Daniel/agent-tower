@@ -50,3 +50,25 @@ jobs:
       - run: pio run -e ${{ matrix.env }}
         env:
           PLATFORMIO_BUILD_FLAGS: ${{ matrix.led == 'rgb' && '-DLED_RGB' || '' }}
+  flash-page:
+    name: Flash-Seite (alle Firmware-Dateien)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install platformio
+      - run: bash firmware/web/build.sh flash
+      - name: Manifeste prüfen
+        run: |
+          python3 - <<'PY'
+          import json, os
+          for led in ("ring", "rgb"):
+              m = json.load(open(f"flash/manifest-{led}.json"))
+              for b in m["builds"]:
+                  for part in b["parts"]:
+                      assert os.path.getsize("flash/" + part["path"]) > 0, part
+          print("Manifeste ok")
+          PY
+      - uses: actions/upload-artifact@v4
+        with: {name: flash-seite, path: flash}

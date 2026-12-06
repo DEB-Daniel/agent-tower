@@ -53,7 +53,7 @@ a{color:var(--l2)}
 <header class="band top"><div class="w">
 <h1>Agent Light: dein KI-Agent ruft dich mit Licht</h1>
 <p class="lead">Ein kleines Python-Programm auf deinem PC (die <b>Bridge</b>) hört zu, was Claude Code und GitHub gerade tun, entscheidet, welches Licht am wichtigsten ist, und schickt es an die LED. Klick dich unten durch einen echten Ablauf.</p>
-<div class="ctl" style="margin-top:4px"><a class="cta" href="simulator/">Live-Demo im Browser</a><a class="cta2" href="https://github.com/DEB-Daniel/agent-tower">Code auf GitHub</a><a class="cta2" href="https://github.com/DEB-Daniel/agent-tower/blob/main/docs/ANLEITUNG.md">Bau-Anleitung</a></div>
+<div class="ctl" style="margin-top:4px"><a class="cta" href="simulator/">Live-Demo im Browser</a><a class="cta2" href="https://github.com/DEB-Daniel/agent-tower">Code auf GitHub</a><a class="cta2" href="https://github.com/DEB-Daniel/agent-tower/blob/main/docs/ANLEITUNG.md">Bau-Anleitung</a><a class="cta2" href="flash/">Im Browser flashen</a></div>
 <nav class="scroll"><a href="#teile">Die Teile</a><a href="#licht">Lichtsprache</a><a href="#ki">KI-Teil</a><a href="#start">Selbst starten</a><a href="#github">GitHub-Ablauf</a><a href="#offen">Was noch fehlt</a></nav>
 <div class="hero">
  <div><div class="route" id="route"></div>
@@ -117,7 +117,7 @@ python -m agent_light</pre></li>
 <h2>Was noch fehlt</h2>
 <div class="scroll"><table class="stack"><thead><tr><th>Thema</th><th>Stand</th></tr></thead><tbody>
 <tr><td>Firmware auf echtem ESP32-C3 mit LED-Ring testen</td><td>baut in der CI, Test mit Hardware folgt</td></tr>
-<tr><td>Flashen direkt im Browser, WLAN ohne <code>config.h</code></td><td>in Arbeit</td></tr>
+<tr><td>Flashen im Browser, WLAN-Eingabe, Koppeln per Klick</td><td>fertig, Test mit Hardware folgt</td></tr>
 <tr><td>KI mit echtem Ollama-Modell</td><td>auf Laptop getestet, wird verbessert</td></tr>
 <tr><td>Lern-Notebooks mit Lückencode</td><td>2 von 4 fertig</td></tr>
 </tbody></table></div>
