@@ -141,7 +141,7 @@ Das längste Bein der LED ist die gemeinsame Kathode und kommt an GND. Hast du e
    pio run -e esp32c3 -t upload
    ```
    Für die einzelne RGB-LED in `platformio.ini` bei `build_flags` die Zeile `-DLED_RGB` einkommentieren, für einen größeren Ring `-DLED_COUNT=12`. Für den ESP8266 `-e esp8266` statt `-e esp32c3`.
-5. `pio device monitor` zeigt, ob das WLAN verbunden ist. Die LED blinkt weiß, bis die Bridge erreichbar ist.
+5. `pio device monitor` zeigt, ob das WLAN verbunden ist. Ohne WLAN blinkt die LED weiß, mit WLAN aber ohne Bridge atmet sie weiß.
 
 Wird das Board nicht gefunden:
 - **Windows:** Beim D1 mini (ESP8266) fehlt oft der CH340-Treiber. Beim ESP32-C3 reicht der eingebaute Treiber.
@@ -161,7 +161,10 @@ Du hast gerade Elektronik, Firmware, eine Web-Schnittstelle, CI und KI zu einem 
 
 | Problem | Lösung |
 |---|---|
-| LED blinkt dauerhaft weiß | Keine Verbindung zur Bridge. PC-IP in `config.h` prüfen (sie kann sich nach einem Router-Neustart ändern), Token gleich? Windows fragt beim ersten Start nach der Firewall: „Private Netzwerke“ erlauben. |
+| LED blinkt dauerhaft weiß | Kein WLAN. Name und Passwort nochmal über die Flash-Seite (oder `config.h`) eingeben. Der ESP kann nur 2,4-GHz-WLAN. |
+| LED atmet dauerhaft weiß | WLAN ok, aber keine Bridge. Läuft `python -m agent_light`? Windows fragt beim ersten Start nach der Firewall: „Private Netzwerke“ erlauben. Mit fester IP in `config.h`: PC-IP prüfen (sie kann sich nach einem Router-Neustart ändern). |
+| „Erlauben“ erscheint nicht im Simulator | Simulator unter `http://localhost:8787` öffnen. Findet der ESP die Bridge nicht (mDNS wird von manchen Routern blockiert), die PC-IP als `BRIDGE_HOST` in `config.h` eintragen. |
+| Nach dem Neu-Flashen kommt das Gerät nicht mehr rein | Normal: Es hat einen neuen Schlüssel. Im Simulator erscheint es wieder mit „Erlauben“. Vergleiche den Code mit dem im seriellen Monitor. |
 | Simulator bleibt im „Browser-Modus“ | Bridge läuft nicht oder unter anderem Port. `python -m agent_light` im Ordner `bridge/` starten. |
 | Claude Code ändert das Licht nicht | Claude Code nach `install_hooks` neu starten. Läuft die Bridge auf einem anderen Port? Dann `--url` angeben. |
 | Farben vertauscht | RGB-LED anders belegt: Pins in `config.h` tauschen. Ring: `NEO_GRB` in `led_driver.h` auf `NEO_RGB` ändern. |
