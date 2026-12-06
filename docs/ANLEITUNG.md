@@ -97,7 +97,7 @@ Mit `"state":"idle"` geht es wieder aus. Alle Zustände stehen in [`states.py`](
 
 ### Sprachansage
 
-Der ESP hat keinen Lautsprecher, dein PC schon. Wartet ein Agent auf dich, ist er fertig oder ist ein Build kaputt, sagt der PC das an, zum Beispiel „Claude wartet auf dich, agent-tower.“ Das ist ab Werk an und nutzt die Stimme deines Betriebssystems (Windows und macOS haben eine eingebaut, unter Linux `sudo apt install speech-dispatcher`). Ausprobieren:
+Der ESP hat keinen Lautsprecher, dein PC schon. Wartet ein Agent auf dich, ist er fertig oder ist ein Build kaputt, sagt der PC das an („fertig“ nur nach mindestens 30 Sekunden Arbeit, damit nicht jede kurze Antwort angesagt wird), zum Beispiel „Claude wartet auf dich, agent-tower.“ Das ist ab Werk an und nutzt die Stimme deines Betriebssystems (Windows und macOS haben eine eingebaut, unter Linux `sudo apt install speech-dispatcher`). Ausprobieren:
 
 ```bash
 uv run python -m agent_light.sinks_voice

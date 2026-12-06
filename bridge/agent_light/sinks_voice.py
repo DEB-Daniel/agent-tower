@@ -21,6 +21,7 @@ from __future__ import annotations
 import logging
 import os
 import queue
+import re
 import shutil
 import subprocess
 import sys
@@ -36,14 +37,16 @@ log_ = logging.getLogger("agent_light.voice")
 
 VOICEMONKEY_URL = "https://api-v3.voicemonkey.io/announce"
 COOLDOWN_S = 20  # gleiche Ansage nicht öfter als alle 20 s
-NAMES = {"claude": "Claude", "gemini": "Gemini", "codex": "Codex"}
+MIN_WORK_S = 30  # „fertig“ nur nach längerer Arbeit, nicht nach jeder kurzen Chat-Antwort
+NAMES = {"claude": "Claude", "gemini": "Gemini", "codex": "Codex", "demo": "Claude"}
+SAFE_DETAIL = re.compile(r"^[\w.\- ]{1,40}$")  # nur Projektnamen vorlesen, keine langen Texte
 
 
 def text_for(source: str, state: str, detail: str = "") -> str | None:
     """Was gesagt wird. None = nichts sagen."""
     parts = source.split(":")
     who = NAMES.get(parts[1], parts[1].capitalize()) if parts[0] == "agent" and len(parts) > 1 else "Der Agent"
-    where = f", {detail}" if detail else ""
+    where = f", {detail}" if detail and SAFE_DETAIL.match(detail) else ""
     if state == "agent_waiting":
         return f"{who} wartet auf dich{where}."
     if state == "agent_done":
@@ -61,7 +64,12 @@ def pc_command(text: str, platform: str = sys.platform,
     if platform.startswith("win"):
         env["AGENT_LIGHT_SAY"] = text  # über die Umgebung, damit nichts im Befehl landet
         ps = ("Add-Type -AssemblyName System.Speech; "
-              "(New-Object System.Speech.Synthesis.SpeechSynthesizer).Speak($env:AGENT_LIGHT_SAY)")
+              "$s = New-Object System.Speech.Synthesis.SpeechSynthesizer; "
+              # deutsche Stimme nehmen, falls installiert (auf englischem Windows sonst Englisch)
+              "$v = $s.GetInstalledVoices() | Where-Object { $_.VoiceInfo.Culture.Name -like 'de*' } "
+              "| Select-Object -First 1; "
+              "if ($v) { $s.SelectVoice($v.VoiceInfo.Name) }; "
+              "$s.Speak($env:AGENT_LIGHT_SAY)")
         return ["powershell", "-NoProfile", "-NonInteractive", "-Command", ps], env
     if platform == "darwin":
         return ["say", text], env  # Text beginnt immer mit einem Namen, nie mit "-"
@@ -85,18 +93,28 @@ class Voice:
         self._warned: set[str] = set()
         self._q: queue.Queue[str] = queue.Queue(maxsize=5)
         self._thread: threading.Thread | None = None
+        self._start_lock = threading.Lock()
+        self._working_since: dict[str, float] = {}
 
     def __bool__(self) -> bool:
         return self.pc or bool(self.vm_token and self.vm_device)
 
     def on_change(self, source: str, state: str, detail: str = "", focus: bool = False) -> None:
         """Wird von der Engine bei jedem Zustandswechsel aufgerufen."""
-        if not self or (focus and not LOOKS[state].critical):
+        if not self:
+            return
+        now = self.clock()
+        if state == "agent_working":
+            self._working_since.setdefault(source, now)
+            return
+        started = self._working_since.pop(source, None)
+        if state == "agent_done" and (started is None or now - started < MIN_WORK_S):
+            return
+        if focus and not LOOKS[state].critical:
             return
         text = text_for(source, state, detail)
         if not text:
             return
-        now = self.clock()
         if now - self._recent.get(text, -COOLDOWN_S) < COOLDOWN_S:
             return
         self._recent[text] = now
@@ -104,17 +122,18 @@ class Voice:
             self._q.put_nowait(text)
         except queue.Full:
             return  # lieber eine Ansage weglassen als ewig hinterherreden
-        if self._thread is None or not self._thread.is_alive():
-            self._thread = threading.Thread(target=self._work, daemon=True, name="agent-light-voice")
-            self._thread.start()
+        with self._start_lock:  # genau ein Sprecher, der dauerhaft wartet
+            if self._thread is None:
+                self._thread = threading.Thread(target=self._work, daemon=True, name="agent-light-voice")
+                self._thread.start()
 
     def _work(self) -> None:
         while True:
+            text = self._q.get()
             try:
-                text = self._q.get(timeout=5)
-            except queue.Empty:
-                return
-            self.say(text)
+                self.say(text)
+            except Exception:
+                pass
 
     def say(self, text: str) -> None:
         if self.pc:
@@ -135,7 +154,8 @@ class Voice:
         args, extra = cmd
         try:
             self.run(args, env={**os.environ, **extra}, timeout=30, check=False,
-                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                     creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))  # Windows: kein Fenster
         except Exception as e:
             self._warn("pc", "Sprachausgabe fehlgeschlagen: %s", type(e).__name__)
 

@@ -14,6 +14,8 @@ def test_texts():
     assert sv.text_for("agent:gemini:x", "agent_done") == "Gemini ist fertig."
     assert sv.text_for("ci:DEB-Daniel/agent-tower", "ci_failed") == "Build fehlgeschlagen, agent-tower."
     assert sv.text_for("agent:claude:ab12", "agent_working") is None
+    assert sv.text_for("agent:demo", "agent_waiting", "Claude möchte `pytest` ausführen. Erlauben?") \
+        == "Claude wartet auf dich."
 
 
 def test_pc_commands_never_use_a_shell():
@@ -25,17 +27,31 @@ def test_pc_commands_never_use_a_shell():
 
 
 def test_engine_calls_voice_only_on_real_changes():
+    t = [0.0]
     said = []
-    v = sv.Voice(pc=True, run=lambda args, **kw: said.append(args))
-    v.say = said.append  # direkt mitschreiben statt Thread
-    v._q.put_nowait = said.append
+    v = sv.Voice(pc=True, clock=lambda: t[0])
+    v._q.put_nowait = said.append  # direkt mitschreiben statt Thread
     e = Engine()
     e.listeners.append(v.on_change)
     e.set("agent:claude:1", "agent_working", "proj")
     e.set("agent:claude:1", "agent_waiting", "proj")
     e.set("agent:claude:1", "agent_waiting", "proj")  # gleich: still
+    e.set("agent:claude:1", "agent_working", "proj")
+    t[0] = 60
     e.set("agent:claude:1", "agent_done", "proj")
     assert said == ["Claude wartet auf dich, proj.", "Claude ist fertig, proj."]
+
+
+def test_short_answers_are_not_announced():
+    t = [0.0]
+    said = []
+    v = sv.Voice(pc=True, clock=lambda: t[0])
+    v._q.put_nowait = said.append
+    v.on_change("agent:claude:1", "agent_working")
+    t[0] = 5
+    v.on_change("agent:claude:1", "agent_done")  # nur kurz gearbeitet: still
+    v.on_change("agent:claude:2", "agent_done")  # nie gearbeitet gesehen: still
+    assert said == []
 
 
 def test_cooldown_and_focus():
@@ -43,13 +59,15 @@ def test_cooldown_and_focus():
     said = []
     v = sv.Voice(pc=True, clock=lambda: t[0])
     v._q.put_nowait = said.append
-    v.on_change("agent:claude:1", "agent_done", "p")
-    v.on_change("agent:claude:1", "agent_done", "p")  # gleich, zu schnell
+    v.on_change("agent:claude:1", "agent_waiting", "p")
+    v.on_change("agent:claude:1", "agent_waiting", "p")  # gleich, zu schnell
     t[0] = 30
-    v.on_change("agent:claude:1", "agent_done", "p")
+    v.on_change("agent:claude:1", "agent_waiting", "p")
+    v.on_change("agent:claude:2", "agent_working", "q")
+    t[0] = 100
     v.on_change("agent:claude:2", "agent_done", "q", focus=True)  # Fokus: nur Wichtiges
     v.on_change("agent:claude:2", "agent_waiting", "q", focus=True)
-    assert said == ["Claude ist fertig, p.", "Claude ist fertig, p.", "Claude wartet auf dich, q."]
+    assert said == ["Claude wartet auf dich, p.", "Claude wartet auf dich, p.", "Claude wartet auf dich, q."]
 
 
 def test_speaks_in_background_thread(monkeypatch):
@@ -89,6 +107,8 @@ def test_hook_triggers_voice():
     v = sv.Voice(pc=True)
     v._q.put_nowait = said.append
     app = create_app(Engine(), token="", tick_s=0, provider=None, repos=[], voice=v)
+    ev = {"hook_event_name": "Notification", "notification_type": "permission_prompt",
+          "session_id": "abcdef12", "cwd": "/x/agent-tower"}
     with TestClient(app, base_url="http://localhost:8787") as c:
-        c.post("/hooks/claude", json={"hook_event_name": "Stop", "session_id": "abcdef12", "cwd": "/x/agent-tower"})
-    assert said == ["Claude ist fertig, agent-tower."]
+        c.post("/hooks/claude", json=ev)
+    assert said == ["Claude wartet auf dich, agent-tower."]
