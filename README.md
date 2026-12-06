@@ -58,6 +58,8 @@ Mit ESP-Gerät im WLAN: in `.env` ein `AGENT_LIGHT_TOKEN` setzen (nur Buchstaben
 
 Bonus: Claude kann das Licht auch selbst steuern (MCP). Einmal `claude mcp add agent-light -- python -m agent_light.mcp_server` im Ordner `bridge/`, dann kann Claude dich mit lila Licht rufen, wenn es eine Entscheidung braucht.
 
+Wie gut ist die KI? `python -m agent_light.eval` prüft 15 typische Build-Fehler und zeigt die Trefferquote. So lassen sich Modelle ehrlich vergleichen.
+
 Kostenlose KI: [Ollama](https://ollama.com) installieren, `ollama pull qwen2.5:7b`, fertig. Kein API-Key nötig.
 
 Hardware: `firmware/src/config.example.h` nach `config.h` kopieren, WLAN und PC-IP eintragen, dann `pio run -e esp32c3 -t upload`.
