@@ -21,7 +21,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, Header, HTTPException, WebSocket, WebSocketDisconnect
-from fastapi.responses import FileResponse, Response
+from fastapi.responses import FileResponse, JSONResponse, Response
 from pydantic import BaseModel
 
 from . import demo, sinks_discord
@@ -34,6 +34,11 @@ from .sources.github_poll import GitHubPoller, Run, fetch_failed_log
 
 log_ = logging.getLogger("agent_light")
 SIM_DIR = Path(__file__).resolve().parents[2] / "simulator"
+
+
+class Utf8JSON(JSONResponse):
+    """Mit charset, damit z. B. Windows PowerShell 5.1 Umlaute richtig zeigt."""
+    media_type = "application/json; charset=utf-8"
 
 
 class EventIn(BaseModel):
@@ -156,7 +161,7 @@ def create_app(engine: Engine | None = None, token: str | None = None,
         for t in tasks:
             t.cancel()
 
-    app = FastAPI(title="Agent Light Bridge", lifespan=lifespan)
+    app = FastAPI(title="Agent Light Bridge", lifespan=lifespan, default_response_class=Utf8JSON)
     app.state.engine, app.state.hub, app.state.analyst = engine, hub, analyst
 
     def check(auth: str | None):

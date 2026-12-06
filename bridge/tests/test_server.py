@@ -1,3 +1,5 @@
+import json
+
 from fastapi.testclient import TestClient
 
 from agent_light.engine import Engine
@@ -75,3 +77,45 @@ def test_websocket_frames_and_button():
 def test_simulator_served():
     r = client().get("/")
     assert r.status_code == 200 and "Agent Light" in r.text
+
+
+def test_json_has_utf8_charset():
+    r = client().get("/state")
+    assert r.headers["content-type"] == "application/json; charset=utf-8"
+
+
+def test_stop_keeps_project_name():
+    c = client()
+    hook(c, "UserPromptSubmit")
+    c.post("/hooks/claude", json={"hook_event_name": "Stop", "session_id": "abc12345xyz"})
+    assert c.get("/state").json()["frame"]["reason"].endswith("proj")
+
+
+def test_websocket_on_real_server():
+    """TestClient braucht keine WebSocket-Bibliothek, uvicorn schon (Laptop-Test: /ws gab 404)."""
+    import asyncio
+    import socket
+
+    import uvicorn
+    import websockets
+
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]
+
+    async def run():
+        server = uvicorn.Server(uvicorn.Config(
+            create_app(Engine(), token="", tick_s=0, provider=None, repos=[]),
+            host="127.0.0.1", port=port, log_level="warning"))
+        task = asyncio.create_task(server.serve())
+        while not server.started:
+            await asyncio.sleep(0.05)
+        try:
+            async with websockets.connect(f"ws://127.0.0.1:{port}/ws") as ws:
+                msg = json.loads(await asyncio.wait_for(ws.recv(), 5))
+                assert "light" in msg
+        finally:
+            server.should_exit = True
+            await task
+
+    asyncio.run(run())
