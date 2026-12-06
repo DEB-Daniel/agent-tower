@@ -95,6 +95,18 @@ Invoke-RestMethod -Method Post -Uri http://localhost:8787/events -ContentType ap
 
 Mit `"state":"idle"` geht es wieder aus. Alle Zustände stehen in [`states.py`](../bridge/agent_light/states.py).
 
+### Sprachansage
+
+Der ESP hat keinen Lautsprecher, dein PC schon. Wartet ein Agent auf dich, ist er fertig oder ist ein Build kaputt, sagt der PC das an, zum Beispiel „Claude wartet auf dich, agent-tower.“ Das ist ab Werk an und nutzt die Stimme deines Betriebssystems (Windows und macOS haben eine eingebaut, unter Linux `sudo apt install speech-dispatcher`). Ausprobieren:
+
+```bash
+uv run python -m agent_light.sinks_voice
+```
+
+Ausschalten mit `AGENT_LIGHT_VOICE=off` in `bridge/.env`. Im Fokus-Modus (Taster lang drücken) sagt er nur noch „wartet“ und „Build kaputt“.
+
+**Amazon Echo:** Am einfachsten koppelst du den Echo per Bluetooth mit dem PC („Alexa, koppeln“, dann am PC verbinden). Dann kommt die Ansage aus dem Echo. Den Leuchtring kann man leider nicht ansteuern, Amazon gibt ihn nicht frei. Ohne Bluetooth geht es nur über den Fremddienst [Voice Monkey](https://voicemonkey.io) (Konto nötig, je nach Tarif kostenpflichtig): Skill aktivieren, Gerät anlegen und `VOICEMONKEY_TOKEN` und `VOICEMONKEY_DEVICE` eintragen.
+
 ## 3. KI-Fehleranalyse mit Ollama (kostenlos, lokal)
 
 1. [Ollama](https://ollama.com) installieren, dann `ollama pull qwen2.5:7b` (ca. 5 GB; schwächerer Rechner: `qwen2.5:3b`).
