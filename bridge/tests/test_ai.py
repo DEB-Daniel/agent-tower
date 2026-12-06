@@ -67,3 +67,12 @@ def test_discord_embed_limits():
     a = Analysis.model_validate_json(GOOD)
     e = embed(a, "linus/proj", "https://x", "CI")["embeds"][0]
     assert e["color"] == 0xFF1E1E and "linus/proj" in e["title"]
+
+
+def test_late_analysis_does_not_override_newer_build():
+    from agent_light.server import Analyst
+    e = Engine()
+    e.set("ci:linus/proj", "ci_running")          # neuer Build läuft schon
+    an = Analyst(e, Fake([GOOD]))
+    asyncio.run(an.handle("linus/proj", LOG, "", still_current=lambda: False))
+    assert e.frame()["light"]["state"] == "ci_running"

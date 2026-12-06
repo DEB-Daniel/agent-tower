@@ -4,7 +4,7 @@
 #define WIFI_PASSWORD  "geheim"
 #define BRIDGE_HOST    "192.168.1.50"   // IP des PCs mit der Bridge
 #define BRIDGE_PORT    8787
-#define BRIDGE_TOKEN   ""               // = AGENT_LIGHT_TOKEN, leer wenn nicht gesetzt
+#define BRIDGE_TOKEN   ""               // = AGENT_LIGHT_TOKEN (nur Buchstaben und Ziffern)
 
 // Pins (Standard: ESP32-C3 DevKit / ESP8266 D1 mini)
 #if defined(ESP32)

@@ -12,6 +12,7 @@ Endpunkte
 from __future__ import annotations
 
 import asyncio
+import hmac
 import json
 import logging
 import os
@@ -61,7 +62,8 @@ class Analyst:
         return "\n".join(f"- {h['category']}: {h['failing_test'] or '?'} ({h['summary']})"
                          for h in self.history.get(repo, [])[-10:])
 
-    async def handle(self, repo: str, log: str, meta: str, url: str = "") -> Analysis | None:
+    async def handle(self, repo: str, log: str, meta: str, url: str = "",
+                     still_current=lambda: True) -> Analysis | None:
         if not self.provider:
             return None
         try:
@@ -71,7 +73,8 @@ class Analyst:
             return None
         self.history.setdefault(repo, []).append(a.model_dump(include={"category", "failing_test", "summary"}))
         self.last = {"repo": repo, **a.model_dump()}
-        self.engine.set(f"ci:{repo}", "ci_flaky" if a.is_flaky else "ci_failed", a.summary)
+        if still_current():  # inzwischen neuer Build? Dann Licht nicht mehr anfassen
+            self.engine.set(f"ci:{repo}", "ci_flaky" if a.is_flaky else "ci_failed", a.summary)
         if self.webhook:
             try:
                 await sinks_discord.post(self.webhook, sinks_discord.embed(a, repo, url, meta))
@@ -92,17 +95,20 @@ class Hub:
     def _frame_key(self, f: dict) -> str:
         return json.dumps({k: v for k, v in f.items() if k != "seq"}, sort_keys=True)
 
+    async def _send(self, ws: WebSocket, msg: str) -> None:
+        try:  # ein hängendes Gerät darf die Bridge nicht blockieren
+            await asyncio.wait_for(ws.send_text(msg), timeout=1)
+        except Exception:
+            self.clients.discard(ws)
+            self.devices.pop(ws, None)
+
     async def push(self, force: bool = False) -> dict:
         f = self.engine.frame()
         key = self._frame_key(f)
         if force or key != self._last:
             self._last = key
             msg = json.dumps(f)
-            for ws in list(self.clients):
-                try:
-                    await ws.send_text(msg)
-                except Exception:
-                    self.clients.discard(ws)
+            await asyncio.gather(*(self._send(ws, msg) for ws in list(self.clients)))
         return f
 
 
@@ -119,17 +125,28 @@ def create_app(engine: Engine | None = None, token: str | None = None,
         repos = [r.strip() for r in os.environ.get("AGENT_LIGHT_REPOS", "").split(",") if r.strip()]
 
     async def on_failure(run: Run):
-        text = await fetch_failed_log(run, gh_token)
-        await analyst.handle(run.repo, text, f"{run.name} @ {run.branch} ({run.sha})", run.url)
+        if not analyst.provider:
+            return
+        try:
+            text = await fetch_failed_log(run, gh_token)
+        except Exception as e:
+            log_.warning("Logs von %s nicht abrufbar: %s", run.repo, e)
+            return
+        await analyst.handle(run.repo, text, f"{run.name} @ {run.branch} ({run.sha})", run.url,
+                             still_current=lambda: poller._seen.get(run.repo, (None,))[0] == run.id)
         await hub.push()
 
     poller = GitHubPoller(repos, engine.set, on_failure, gh_token,
-                          interval_s=30 if gh_token else 90 * max(1, len(repos)))
+                          interval_s=30 if gh_token else 90 * max(1, len(repos)),
+                          branch=os.environ.get("AGENT_LIGHT_BRANCH", ""))
 
     async def ticker():
+        n = 0
         while True:
             await asyncio.sleep(tick_s)
-            await hub.push()  # Ablauf von TTLs sichtbar machen
+            n += 1
+            # Ablauf von TTLs sichtbar machen, alle ~10 s ein Lebenszeichen fürs Gerät
+            await hub.push(force=n % max(1, int(10 / tick_s)) == 0)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -144,7 +161,7 @@ def create_app(engine: Engine | None = None, token: str | None = None,
     app.state.engine, app.state.hub, app.state.analyst = engine, hub, analyst
 
     def check(auth: str | None):
-        if token and auth != f"Bearer {token}":
+        if token and not hmac.compare_digest(auth or "", f"Bearer {token}"):
             raise HTTPException(401, "falsches oder fehlendes Token")
 
     @app.post("/hooks/claude")
@@ -192,13 +209,14 @@ def create_app(engine: Engine | None = None, token: str | None = None,
         return a.model_dump()
 
     @app.get("/state")
-    async def state():
+    async def state(authorization: str | None = Header(None)):
+        check(authorization)
         return {"frame": engine.frame(bump=False), "sources": engine.snapshot(),
                 "devices": list(hub.devices.values()), "last_analysis": analyst.last}
 
     @app.websocket("/ws")
     async def ws(sock: WebSocket):
-        if token and sock.query_params.get("token") != token:
+        if token and not hmac.compare_digest(sock.query_params.get("token", ""), token):
             await sock.close(code=4401)
             return
         await sock.accept()
@@ -208,7 +226,9 @@ def create_app(engine: Engine | None = None, token: str | None = None,
             while True:
                 try:
                     msg = json.loads(await sock.receive_text())
-                except json.JSONDecodeError:
+                except (json.JSONDecodeError, KeyError):
+                    continue
+                if not isinstance(msg, dict):
                     continue
                 if msg.get("type") == "hello":
                     hub.devices[sock] = {k: msg.get(k) for k in ("device", "fw", "leds", "mode")}

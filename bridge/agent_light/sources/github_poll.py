@@ -30,6 +30,9 @@ class Run:
     url: str
 
 
+WORST = ["ci_failed", "ci_running", "ci_passed"]  # Reihenfolge: was am wichtigsten ist
+
+
 def run_state(run: Run) -> str | None:
     if run.status != "completed":
         return "ci_running"
@@ -47,6 +50,7 @@ class GitHubPoller:
     on_failure: Callable[[Run], Awaitable[None]] | None = None  # z.B. KI-Analyse starten
     token: str = ""
     interval_s: float = 30
+    branch: str = ""  # leer = alle Branches
     client: httpx.AsyncClient | None = None
     _seen: dict[str, tuple[int, str]] = field(default_factory=dict)
     _tasks: set = field(default_factory=set)  # Referenzen halten, sonst kann asyncio Tasks verwerfen
@@ -59,10 +63,11 @@ class GitHubPoller:
         return h
 
     async def latest_run(self, repo: str) -> Run | None:
+        """Neuester Commit zählt. Hat er mehrere Workflows (z.B. Lint + Tests), gewinnt der schlechteste."""
         c = self.client or httpx.AsyncClient(timeout=10)
+        params = {"per_page": 10, **({"branch": self.branch} if self.branch else {})}
         try:
-            r = await c.get(f"{API}/repos/{repo}/actions/runs", params={"per_page": 1},
-                            headers=self.headers())
+            r = await c.get(f"{API}/repos/{repo}/actions/runs", params=params, headers=self.headers())
             r.raise_for_status()
             runs = r.json().get("workflow_runs", [])
         finally:
@@ -70,9 +75,15 @@ class GitHubPoller:
                 await c.aclose()
         if not runs:
             return None
-        w = runs[0]
-        return Run(w["id"], repo, w["status"], w.get("conclusion"), w.get("name", ""),
-                   w.get("head_branch", ""), w.get("head_sha", "")[:7], w.get("html_url", ""))
+        sha = runs[0].get("head_sha", "")
+        cands = [Run(w["id"], repo, w["status"], w.get("conclusion"), w.get("name", ""),
+                     w.get("head_branch", ""), w.get("head_sha", "")[:7], w.get("html_url", ""))
+                 for w in runs if w.get("head_sha", "") == sha]
+
+        def rank(run: Run) -> int:
+            st = run_state(run)
+            return WORST.index(st) if st in WORST else len(WORST)
+        return min(cands, key=rank)
 
     async def poll_once(self) -> None:
         for repo in self.repos:
@@ -85,11 +96,13 @@ class GitHubPoller:
                 continue
             state = run_state(run)
             key = (run.id, f"{run.status}/{run.conclusion}")
-            if self._seen.get(repo) == key or state is None:
-                self._seen[repo] = key
+            if self._seen.get(repo) == key:
                 continue
             first = repo not in self._seen
             self._seen[repo] = key
+            if state is None:  # abgebrochen/übersprungen: Anzeige löschen
+                self.on_state(f"ci:{repo}", "idle", "")
+                continue
             if first and state in ("ci_passed", "ci_failed"):
                 # Beim Start alte, abgeschlossene Runs nicht neu "feiern"/"alarmieren"
                 continue
@@ -111,8 +124,9 @@ async def fetch_failed_log(run: Run, token: str = "", max_chars: int = 60_000) -
     if token:
         h["Authorization"] = f"Bearer {token}"
     async with httpx.AsyncClient(timeout=20, follow_redirects=True) as c:
-        jobs = (await c.get(f"{API}/repos/{run.repo}/actions/runs/{run.id}/jobs",
-                            headers=h)).json().get("jobs", [])
+        jr = await c.get(f"{API}/repos/{run.repo}/actions/runs/{run.id}/jobs", headers=h)
+        jr.raise_for_status()
+        jobs = jr.json().get("jobs", [])
         out = []
         for j in jobs:
             if j.get("conclusion") != "failure":

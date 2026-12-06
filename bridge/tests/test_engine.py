@@ -44,9 +44,9 @@ def test_short_press_acks_waiting_then_failed():
     e.set("agent:a", "agent_waiting")
     assert e.button("short") == "ack:agent:a"
     f = e.frame()
-    assert f["light"]["state"] == "ci_failed"  # waiting -> working, CI rot gewinnt jetzt
+    assert f["light"]["state"] == "ci_failed"  # Frage quittiert, jetzt gewinnt CI rot
     e.button("short")
-    assert e.frame()["light"]["state"] == "agent_working"
+    assert e.frame()["light"]["state"] == "idle"
 
 
 def test_acked_waiting_is_silent():
@@ -55,6 +55,13 @@ def test_acked_waiting_is_silent():
     e.button("short")
     e.set("agent:a", "agent_working")
     assert e.frame()["sound"] == "none"
+
+
+def test_focus_mode_filters_agent_segments():
+    e, _ = mk()
+    e.set("agent:a", "agent_working")
+    e.button("long")
+    assert e.frame()["agents"] == []
 
 
 def test_focus_mode_hides_noncritical():

@@ -26,7 +26,8 @@ MAP: dict[str, str | None] = {
     "SessionEnd": None,
 }
 
-WAITING_NOTIFICATIONS = {"permission_prompt", "idle_prompt", "elicitation_dialog",
+# idle_prompt fehlt absichtlich: kommt ~60 s nach "Stop" und hieße sonst dauerhaft "braucht dich"
+WAITING_NOTIFICATIONS = {"permission_prompt", "elicitation_dialog",
                          "elicitation_url_dialog", "agent_needs_input"}
 
 
@@ -46,7 +47,8 @@ def to_state(payload: dict) -> tuple[str | None, bool]:
     if ev == "Notification":
         ntype = payload.get("notification_type", "")
         msg = str(payload.get("message", "")).lower()
-        if ntype in WAITING_NOTIFICATIONS or "permission" in msg or "waiting for your input" in msg:
+        # Ältere Versionen schicken keinen Typ, dann hilft nur der Text
+        if ntype in WAITING_NOTIFICATIONS or (not ntype and "permission" in msg):
             return "agent_waiting", True
         return None, False
     if ev in MAP:

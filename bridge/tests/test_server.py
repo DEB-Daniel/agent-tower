@@ -15,8 +15,8 @@ def hook(c, ev, sid="abc12345xyz", **kw):
     return r
 
 
-def light(c):
-    return c.get("/state").json()["frame"]["light"]["state"]
+def light(c, auth=None):
+    return c.get("/state", headers=auth or {}).json()["frame"]["light"]["state"]
 
 
 def test_claude_hook_flow():
@@ -32,6 +32,8 @@ def test_notification_waiting():
     hook(c, "Notification", notification_type="auth_success", message="ok")
     assert light(c) == "idle"
     hook(c, "Notification", notification_type="idle_prompt", message="Claude is waiting for your input")
+    assert light(c) == "idle"          # kommt nach "fertig", soll nicht dauerhaft rufen
+    hook(c, "Notification", notification_type="permission_prompt", message="Claude needs your permission")
     assert light(c) == "agent_waiting"
 
 
@@ -53,6 +55,8 @@ def test_token_required():
     r = c.post("/hooks/claude", json={"hook_event_name": "Stop", "session_id": "a"},
                headers={"Authorization": "Bearer s3cret"})
     assert r.status_code == 200
+    assert c.get("/state").status_code == 401
+    assert c.get("/state").status_code == 401
 
 
 def test_websocket_frames_and_button():
@@ -62,8 +66,9 @@ def test_websocket_frames_and_button():
         ws.send_json({"v": 1, "type": "hello", "device": "esp32c3", "leds": 8, "mode": "single"})
         hook(c, "PermissionRequest")
         assert ws.receive_json()["light"]["state"] == "agent_waiting"
+        ws.send_json([1])                                   # Müll darf die Verbindung nicht beenden
         ws.send_json({"v": 1, "type": "button", "press": "short"})
-        assert ws.receive_json()["light"]["state"] == "agent_working"
+        assert ws.receive_json()["light"]["state"] == "idle"
         assert c.get("/state").json()["devices"][0]["device"] == "esp32c3"
 
 

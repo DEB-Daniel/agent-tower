@@ -16,7 +16,7 @@ Gebaut mit KI: Das Projekt entsteht zusammen mit Claude Code, sichtbar in den Co
 | 🟣 Lila, atmend | Agent wartet auf dich (Frage / Freigabe) | Claude-Code-Hook |
 | 🟣 Lila, gedimmt | Agent arbeitet | Claude-Code-Hook |
 | 🟢 Grün, kurz hell | Agent fertig bzw. Tests bestanden | Hook / GitHub |
-| 🟡 Gelb, blinkend | Build läuft | GitHub Actions |
+| 🟡 Gelb, pulsierend | Build läuft | GitHub Actions |
 | 🔴 Rot, Doppelblitz | Build fehlgeschlagen | GitHub + KI |
 | 🟠 Orange | Test ist „flaky“ (schlägt nur manchmal fehl) | KI-Analyse |
 | 🔵 Blau, 5 % | nichts los | – |
@@ -53,6 +53,8 @@ python -m agent_light           # http://localhost:8787 öffnet den Simulator
 ```
 
 Claude Code verbinden: Inhalt von [`examples/claude-settings.json`](examples/claude-settings.json) in `~/.claude/settings.json` übernehmen. Ab jetzt leuchtet der Simulator, sobald Claude arbeitet oder dich fragt.
+
+Mit ESP-Gerät im WLAN: in `.env` ein `AGENT_LIGHT_TOKEN` setzen (nur Buchstaben und Ziffern). Ohne Token ist die Bridge aus Sicherheitsgründen nur auf deinem PC erreichbar. Das Token muss auch in der Shell gesetzt sein, aus der du Claude Code startest (`export AGENT_LIGHT_TOKEN=...`), und im Simulator hängst du `?token=...` an die Adresse.
 
 Kostenlose KI: [Ollama](https://ollama.com) installieren, `ollama pull qwen2.5:7b`, fertig. Kein API-Key nötig.
 
