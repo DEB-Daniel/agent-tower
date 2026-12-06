@@ -11,7 +11,7 @@
   #define PIN_R 3
   #define PIN_G 4
   #define PIN_B 5
-  #define PIN_STRIP 8     // Datenleitung WS2812 (Achtung: GPIO8 = Onboard-LED bei manchen C3-Boards)
+  #define PIN_STRIP 7     // Datenleitung WS2812 (GPIO 8 meiden: Boot-Pin und Onboard-LED)
   #define PIN_BUTTON 9    // BOOT-Taste, kann direkt als Taster dienen
   #define PIN_BUZZER 10
 #else
