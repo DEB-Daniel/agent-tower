@@ -61,6 +61,7 @@ const LOOKS=JSON.parse($('looks').textContent), STORY=JSON.parse($('story').text
 const NAMES={agent_waiting:'Agent wartet auf dich',ci_failed:'Build fehlgeschlagen',agent_error:'Agent abgestürzt',ci_flaky:'Test schlägt nur manchmal fehl',ci_running:'Build läuft',agent_working:'Agent arbeitet',agent_done:'Agent fertig',ci_passed:'Tests bestanden',idle:'Nichts los',offline:'Keine Verbindung'};
 const HOOKS={UserPromptSubmit:'agent_working',PreToolUse:'agent_working',PostToolUse:'agent_working',PermissionRequest:'agent_waiting',Stop:'agent_done',StopFailure:'agent_error',SessionEnd:null};
 const led=$('led'),strip=$('strip'),mode=$('mode'),N=8;
+mode.addEventListener('change',()=>showState());
 strip.innerHTML='<i></i>'.repeat(N);const px=[...strip.children];
 const t0=performance.now();const now=()=>(performance.now()-t0)/1000;
 const L=s=>({state:s,color:LOOKS[s].color,anim:LOOKS[s].anim,period_ms:LOOKS[s].period_ms,brightness:LOOKS[s].brightness});
@@ -79,8 +80,13 @@ let frame=null,ws=null,offline=false,everConnected=false;
 function setFrame(f){
  if(frame&&f.light.state!==frame.light.state){log(f.light,f.reason);if(f.sound!=='none')beep(f.sound)}
  if(!frame)log(f.light,f.reason);
- frame=f;$('state').textContent=NAMES[f.light.state]||f.light.state;$('reason').textContent=(f.reason||'')+(f.focus?' · Fokus-Modus':'');
+ frame=f;showState();$('reason').textContent=(f.reason||'')+(f.focus?' · Fokus-Modus':'');
 }
+// Mit Ring: auch die zweite Hälfte nennen, sonst wirkt z. B. "Build grün" unter "Agent arbeitet" wie kaputt
+function showState(){if(!frame)return;const f=frame,z=f.zones||{},top=f.light.state;
+ const other=z.agent&&z.agent.state===top?['Build',z.ci]:['Agent',z.agent];
+ const extra=mode.value!=='single'&&other[1]&&other[1].state!=='idle'&&other[1].state!==top?` · ${other[0]}: ${NAMES[other[1].state]}`:'';
+ $('state').textContent=(NAMES[top]||top)+extra}
 function log(l,reason){const li=document.createElement('li');const d=new Date();
  li.innerHTML='<time></time><b></b><span></span>';li.children[0].textContent=d.toLocaleTimeString('de-DE');li.children[1].style.background=l.color;
  li.children[2].textContent=(NAMES[l.state]||l.state)+(reason?' – '+reason:'');$('log').prepend(li);while($('log').children.length>30)$('log').lastChild.remove()}

@@ -177,3 +177,14 @@ def test_local_simulator_ws_without_token_but_not_foreign_page():
         assert "light" in json.loads(ws.receive_text())
     with pytest.raises(Gone), local.websocket_connect("/ws", headers={"origin": "https://boese.example"}) as ws:
         ws.receive_text()
+
+
+def test_simulator_buttons_work_from_localhost_without_token():
+    """Der Simulator schickt kein Token. Vom eigenen PC müssen alle Knöpfe gehen, aus dem WLAN nicht."""
+    app = create_app(Engine(), token="geheim", tick_s=0, provider=None, repos=[])
+    pc = TestClient(app, client=("127.0.0.1", 5000), base_url="http://localhost:8787")
+    lan = TestClient(app, client=("192.168.1.23", 5000))
+    for path, body in [("/demo?speed=100", None), ("/button", {"press": "short"}),
+                       ("/events", {"source": "ci:x", "state": "ci_passed"})]:
+        assert pc.post(path, json=body).status_code == 200, path
+        assert lan.post(path, json=body).status_code == 401, path
