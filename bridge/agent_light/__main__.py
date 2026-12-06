@@ -1,6 +1,12 @@
-"""Start: python -m agent_light  (Umgebungsvariablen: AGENT_LIGHT_HOST, AGENT_LIGHT_PORT, AGENT_LIGHT_TOKEN)"""
+"""Start: python -m agent_light [--open]  (Umgebungsvariablen: AGENT_LIGHT_HOST, AGENT_LIGHT_PORT, AGENT_LIGHT_TOKEN)
+
+--open öffnet den Simulator im Browser, sobald die Bridge läuft (nutzen start.bat / start.sh).
+"""
 import os
 import secrets
+import sys
+import threading
+import webbrowser
 
 import uvicorn
 
@@ -50,6 +56,8 @@ def main() -> None:
         print(f"Im WLAN unter {local_ip()}:{port}. Gerät mit config.h: BRIDGE_TOKEN \"{token}\"")
         print("Windows fragt evtl. nach der Firewall: „Private Netzwerke“ erlauben.\n")
     os.environ.setdefault("AGENT_LIGHT_DEVICES", "devices.json")
+    if "--open" in sys.argv:
+        threading.Timer(1.5, webbrowser.open, [f"http://localhost:{port}"]).start()
     uvicorn.run(create_app(token=token, announce_port=port if lan else None), host=host, port=port)
 
 
