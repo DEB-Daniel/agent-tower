@@ -15,10 +15,16 @@ In vier Schritten von „nichts“ zu „mein KI-Agent ruft mich mit Licht“, a
 
 Ohne Installation: die [Live-Demo](https://deb-daniel.github.io/agent-tower/simulator/) öffnen und auf „Demo abspielen“ klicken.
 
-Lokal mit Bridge (Python 3.11 oder neuer):
+Lokal mit Bridge: [Python 3.11 oder neuer](https://www.python.org/downloads/) installieren (Windows: „Add python.exe to PATH“ anhaken). Dann das Repo herunterladen, als [ZIP](https://github.com/DEB-Daniel/agent-tower/archive/refs/heads/main.zip) oder mit `git clone https://github.com/DEB-Daniel/agent-tower`, und starten:
+
+- **Windows:** im entpackten Ordner auf `start.bat` doppelklicken
+- **Linux/macOS:** im Terminal im Ordner `sh start.sh`
+
+Beim ersten Mal wird eine Python-Umgebung eingerichtet (1 bis 2 Minuten), danach öffnet sich der Browser von selbst.
+
+<details><summary>Lieber von Hand?</summary>
 
 ```bash
-git clone https://github.com/DEB-Daniel/agent-tower
 cd agent-tower/bridge
 python -m venv .venv
 # Windows: .venv\Scripts\activate   ·   Linux/macOS: source .venv/bin/activate
@@ -26,7 +32,8 @@ pip install -r requirements.txt
 python -m agent_light
 ```
 
-Unter Windows heißt der Befehl manchmal `py` statt `python`. Öffnet sich stattdessen der Microsoft Store, Python von [python.org](https://www.python.org/downloads/) installieren und „Add to PATH“ anhaken.
+Unter Windows heißt der Befehl manchmal `py` statt `python`.
+</details>
 
 Dann http://localhost:8787 öffnen. Oben rechts steht „mit Bridge verbunden“.
 

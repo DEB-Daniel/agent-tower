@@ -56,16 +56,22 @@ Der Mikrocontroller zeigt nur an. Logik, Schlüssel und KI bleiben auf dem PC: D
 
 ## Schnellstart
 
+Repo herunterladen ([ZIP](https://github.com/DEB-Daniel/agent-tower/archive/refs/heads/main.zip) oder `git clone`), dann:
+
+- **Windows:** `start.bat` doppelklicken
+- **Linux/macOS:** `sh start.sh`
+
+Beim ersten Mal richtet das Skript alles ein (1 bis 2 Minuten), danach öffnet sich der Simulator im Browser. Nötig ist nur [Python 3.11+](https://www.python.org/downloads/). Von Hand geht es so:
+
 ```bash
 cd bridge
 pip install -r requirements.txt
-cp .env.example .env            # optional: Repos, Token, KI-Anbieter
 python -m agent_light           # http://localhost:8787 öffnet den Simulator
 ```
 
 Claude Code verbinden: `python -m agent_light.install_hooks` trägt die Hooks ein (deine Einstellungen bleiben erhalten). Ab jetzt leuchtet der Simulator, sobald Claude arbeitet oder dich fragt.
 
-Mit ESP-Gerät im WLAN: in `.env` ein `AGENT_LIGHT_TOKEN` setzen (nur Buchstaben und Ziffern). Ohne Token ist die Bridge aus Sicherheitsgründen nur auf deinem PC erreichbar. Das Token brauchen nur andere Geräte im WLAN (dein ESP). Claude-Hooks, eigene Skripte und der Simulator auf deinem PC kommen ohne aus.
+Mit ESP-Gerät im WLAN: Firmware [im Browser flashen](https://deb-daniel.github.io/agent-tower/flash/), WLAN dort eintragen, im Simulator auf „Erlauben“ klicken. Die Bridge findet das Gerät von selbst, kein Token abtippen. Einstellungen wie Repos und KI-Anbieter stehen in `bridge/.env` (Vorlage: `.env.example`).
 
 Bonus: Claude kann das Licht auch selbst steuern (MCP). Einmal `claude mcp add agent-light -- python -m agent_light.mcp_server` im Ordner `bridge/`, dann kann Claude dich mit lila Licht rufen, wenn es eine Entscheidung braucht.
 
