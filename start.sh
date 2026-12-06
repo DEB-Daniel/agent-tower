@@ -6,10 +6,23 @@ if [ -z "$PY" ] || ! "$PY" -c 'import sys; sys.exit(sys.version_info < (3, 11))'
   echo "Python 3.11 oder neuer fehlt: https://www.python.org/downloads/"
   exit 1
 fi
-if [ ! -x .venv/bin/python ]; then
+NEU=0
+if [ ! -x .venv/bin/pip ]; then
   echo "Erster Start: Python-Umgebung wird eingerichtet (dauert 1 bis 2 Minuten) ..."
-  "$PY" -m venv .venv || exit 1
+  rm -rf .venv
+  if ! "$PY" -m venv .venv; then
+    rm -rf .venv
+    echo "venv fehlt. Ubuntu/Debian: sudo apt install python3-venv"
+    exit 1
+  fi
+  NEU=1
 fi
-.venv/bin/python -m pip install -q --disable-pip-version-check -r requirements.txt \
-  || echo "Pakete konnten nicht aktualisiert werden (offline?). Starte trotzdem."
+if ! .venv/bin/python -m pip install -q --disable-pip-version-check -r requirements.txt; then
+  if [ "$NEU" = 1 ]; then
+    rm -rf .venv
+    echo "Pakete konnten nicht installiert werden. Internet da? Dann nochmal starten."
+    exit 1
+  fi
+  echo "Pakete konnten nicht aktualisiert werden (offline?). Starte mit dem alten Stand."
+fi
 exec .venv/bin/python -m agent_light --open

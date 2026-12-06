@@ -1,6 +1,12 @@
 @echo off
 rem Agent Light starten (Windows): Doppelklick genügt. Richtet beim ersten Mal alles ein.
 chcp 65001 >nul
+if not exist "%~dp0bridge\requirements.txt" (
+  echo Bitte die ZIP-Datei zuerst entpacken: Rechtsklick, Alle extrahieren.
+  echo Dann start.bat im entpackten Ordner doppelklicken.
+  pause
+  exit /b 1
+)
 cd /d "%~dp0bridge"
 
 set "PY="
@@ -13,11 +19,21 @@ if not defined PY (
   exit /b 1
 )
 
-if not exist ".venv\Scripts\python.exe" (
+set "NEU="
+if not exist ".venv\Scripts\pip.exe" (
   echo Erster Start: Python-Umgebung wird eingerichtet, dauert 1 bis 2 Minuten ...
+  if exist ".venv" rmdir /s /q ".venv"
   %PY% -m venv .venv || (pause & exit /b 1)
+  set "NEU=1"
 )
-.venv\Scripts\python.exe -m pip install -q --disable-pip-version-check -r requirements.txt || echo Pakete konnten nicht aktualisiert werden (offline?). Starte trotzdem.
+.venv\Scripts\python.exe -m pip install -q --disable-pip-version-check -r requirements.txt
+if errorlevel 1 if defined NEU (
+  rmdir /s /q ".venv"
+  echo Pakete konnten nicht installiert werden. Internet da? Dann nochmal starten.
+  pause
+  exit /b 1
+)
+if errorlevel 1 echo Pakete konnten nicht aktualisiert werden, offline? Starte mit dem alten Stand.
 
 echo Zum Beenden dieses Fenster schliessen oder Strg+C druecken.
 .venv\Scripts\python.exe -m agent_light --open
