@@ -12,9 +12,14 @@ h1{font-size:28px;margin:0;letter-spacing:-.02em}
 #conn{font-size:13px;padding:4px 10px;border-radius:99px;border:1px solid var(--line)}
 .grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px;margin-top:16px}
 .stage{display:grid;place-items:center;gap:20px;padding:36px 12px;background:#08070a;border-radius:16px;min-height:330px}
-#led{width:130px;height:130px;border-radius:50%;background:#222}
-#strip{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
-#strip i{width:26px;height:26px;border-radius:6px;background:#222;display:block}
+#led{width:130px;height:130px;border-radius:50%;background:#222;position:relative}
+#led::after,#strip i::after{content:"";position:absolute;left:22%;top:16%;width:30%;height:22%;border-radius:50%;background:rgba(255,255,255,.18);filter:blur(2px)}
+/* LED-Ring wie die echte Platine: dunkler Ring, LEDs im Kreis im Uhrzeigersinn (Pixel 0 rechts neben oben) */
+#strip{position:relative;width:min(270px,62vw);aspect-ratio:1;border-radius:50%;
+ background:radial-gradient(circle closest-side,transparent 56%,#1a1820 56.5%,#2a2731 62%,#1a1820 70%,transparent 70.5%)}
+#strip i{position:absolute;width:15%;aspect-ratio:1;border-radius:50%;background:#222;transform:translate(-50%,-50%);display:block}
+#strip .lbl{position:absolute;top:50%;transform:translateY(-50%);font-size:12px;color:var(--mut);letter-spacing:.04em;text-transform:uppercase}
+#strip .lbl.r{left:100%;padding-left:12px}#strip .lbl.l{right:100%;padding-right:12px}
 #state{font-size:18px;font-weight:600;text-align:center}
 #reason{font-size:13px;color:var(--mut);text-align:center;min-height:1.4em;max-width:40ch}
 .panel{background:var(--pan);border:1px solid var(--line);border-radius:16px;padding:16px}
@@ -62,7 +67,10 @@ const NAMES={agent_waiting:'Agent wartet auf dich',ci_failed:'Build fehlgeschlag
 const HOOKS={UserPromptSubmit:'agent_working',PreToolUse:'agent_working',PostToolUse:'agent_working',PermissionRequest:'agent_waiting',Stop:'agent_done',StopFailure:'agent_error',SessionEnd:null};
 const led=$('led'),strip=$('strip'),mode=$('mode'),N=8;
 mode.addEventListener('change',()=>showState());
-strip.innerHTML='<i></i>'.repeat(N);const px=[...strip.children];
+strip.innerHTML='<i></i>'.repeat(N)+'<span class="lbl r">Agent</span><span class="lbl l">Build</span>';
+const px=[...strip.querySelectorAll('i')],lbls=[...strip.querySelectorAll('.lbl')];
+// Im Kreis anordnen: halber Schritt Versatz, damit „Agent“ genau die rechte und „Build“ die linke Hälfte ist
+px.forEach((p,i)=>{const a=(i+.5)/N*2*Math.PI;p.style.left=(50+31.5*Math.sin(a))+'%';p.style.top=(50-31.5*Math.cos(a))+'%'});
 const t0=performance.now();const now=()=>(performance.now()-t0)/1000;
 const L=s=>({state:s,color:LOOKS[s].color,anim:LOOKS[s].anim,period_ms:LOOKS[s].period_ms,brightness:LOOKS[s].brightness});
 
@@ -84,8 +92,8 @@ function setFrame(f){
 }
 // Mit Ring: auch die zweite Hälfte nennen, sonst wirkt z. B. "Build grün" unter "Agent arbeitet" wie kaputt
 function showState(){if(!frame)return;const f=frame,z=f.zones||{},top=f.light.state;
- const other=z.agent&&z.agent.state===top?['Build',z.ci]:['Agent',z.agent];
- const extra=mode.value!=='single'&&other[1]&&other[1].state!=='idle'&&other[1].state!==top?` · ${other[0]}: ${NAMES[other[1].state]}`:'';
+ const other=z.agent&&z.agent.state===top?z.ci:z.agent;
+ const extra=mode.value!=='single'&&other&&other.state!=='idle'&&other.state!==top?` · ${NAMES[other.state]}`:'';
  $('state').textContent=(NAMES[top]||top)+extra}
 function log(l,reason){const li=document.createElement('li');const d=new Date();
  li.innerHTML='<time></time><b></b><span></span>';li.children[0].textContent=d.toLocaleTimeString('de-DE');li.children[1].style.background=l.color;
@@ -105,7 +113,7 @@ function rgb(h,k){const v=parseInt(h.slice(1),16);return`rgb(${(v>>16&255)*k|0},
 function paint(el,Ls,t,key,i=0,n=1){const k=Math.max(.03,Ls.brightness*level(Ls,t,key,i,n));el.style.background=rgb(Ls.color,k);el.style.boxShadow=`0 0 ${8+44*k}px ${rgb(Ls.color,k)}`}
 const OFF={state:'offline',color:'#FFFFFF',anim:'blink',period_ms:5000,brightness:.3};
 function draw(){const t=performance.now()-t0,m=mode.value;
- led.style.display=m==='single'?'':'none';strip.style.display=m==='single'?'none':'flex';
+ led.style.display=m==='single'?'':'none';strip.style.display=m==='single'?'none':'block';lbls.forEach(l=>l.style.display=m==='split'?'':'none');
  const f=frame||{light:OFF,zones:{agent:OFF,ci:OFF},agents:[]};
  if(m==='single')paint(led,f.light,t,'main');
  else if(m==='split')px.forEach((p,i)=>paint(p,i<N/2?f.zones.agent:f.zones.ci,t,i<N/2?'agent':'ci',i%(N/2),N/2));
