@@ -22,15 +22,21 @@ Gebaut mit KI: Das Projekt entsteht zusammen mit Claude Code, sichtbar in den Co
 
 ## Lichtsprache
 
+Von oben nach unten nach Wichtigkeit: Laufen mehrere Dinge gleichzeitig, zeigt das Licht das oberste.
+
 | Licht | Bedeutung | Quelle |
 |---|---|---|
-| 🟣 Lila, atmend | Agent wartet auf dich (Frage / Freigabe) | Claude-Code-Hook |
-| 🟣 Lila, gedimmt | Agent arbeitet | Claude-Code-Hook |
-| 🟢 Grün, kurz hell | Agent fertig bzw. Tests bestanden | Hook / GitHub |
-| 🟡 Gelb, pulsierend | Build läuft | GitHub Actions |
-| 🔴 Rot, Doppelblitz | Build fehlgeschlagen | GitHub + KI |
-| 🟠 Orange | Test ist „flaky“ (schlägt nur manchmal fehl) | KI-Analyse |
+| 🟣 Lila, pulsiert langsam, piept | Agent wartet auf dich (Frage / Freigabe) | Agent-Hook |
+| 🔴 Rot, blitzt doppelt, Alarmton | Build fehlgeschlagen | GitHub + KI |
+| 🩷 Pink, blinkt | Agent abgestürzt (Sitzung mit Fehler beendet) | Claude-Code-Hook |
+| 🟠 Orange, pulsiert langsam | Test ist „flaky“ (schlägt nur manchmal fehl) | KI-Analyse |
+| 🟡 Gelb, Lauflicht | Build läuft | GitHub Actions |
+| 🟣 Lila, gedimmt, Lauflicht | Agent arbeitet | Agent-Hook |
+| 🟢 Grün, blitzt kurz, dann ruhig | Agent fertig (8 s) bzw. Tests bestanden (20 s) | Agent-Hook / GitHub |
 | 🔵 Blau, 5 % | nichts los | – |
+| ⚪ Weiß, blinkt langsam | LED erreicht die Bridge nicht | LED selbst |
+
+Agent-Hook heißt: Claude Code oder Gemini CLI meldet sich. Im Fokus-Modus (Taster 2 s halten) leuchten nur noch die ersten drei Zeilen. Der Simulator zeigt dieselbe Tabelle mit animierten Mustern.
 
 Gestaltungsregeln: Lila ist exklusiv für den Agent. Bewegung heißt „läuft“, ruhiges Licht heißt „Ergebnis“. Blinken nur, wenn du handeln musst. Muster statt nur Farbe, damit es auch bei Rot-Grün-Schwäche funktioniert.
 
