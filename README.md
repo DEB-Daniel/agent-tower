@@ -14,7 +14,7 @@ Ein Bausatz zum Selbermachen zu Hause, gebaut von Studierenden des Studiengangs 
 | Nur ausprobieren (Simulator, Notebooks) | 0 € | 2 bis 30 min |
 | Lokale KI-Fehleranalyse mit [Ollama](https://ollama.com) | 0 € | 15 min, ca. 2 bis 5 GB Download |
 | Echtes Licht: ESP32-C3 + LED-Ring, [im Browser flashen](https://deb-daniel.github.io/agent-tower/flash/) | ca. 5 bis 15 € | ein Abend + Lieferzeit |
-| Claude Code (für „Agent wartet auf dich“) | kostenpflichtiges Claude-Abo, **optional** | 2 min |
+| Claude Code oder Gemini CLI (für „Agent wartet auf dich“) | Claude: Abo, Gemini CLI: kostenlos, **optional** | 2 min |
 
 Ohne Claude Code funktioniert alles andere trotzdem: Demo, Builds von GitHub, KI-Analyse, und jedes eigene Skript kann das Licht über `POST /events` steuern.
 
@@ -63,7 +63,7 @@ cp .env.example .env            # optional: Repos, Token, KI-Anbieter
 python -m agent_light           # http://localhost:8787 öffnet den Simulator
 ```
 
-Claude Code verbinden: `python -m agent_light.install_hooks` trägt die Hooks ein (deine Einstellungen bleiben erhalten). Ab jetzt leuchtet der Simulator, sobald Claude arbeitet oder dich fragt.
+Claude Code verbinden: `python -m agent_light.install_hooks` trägt die Hooks ein (deine Einstellungen bleiben erhalten). Ab jetzt leuchtet der Simulator, sobald Claude arbeitet oder dich fragt. Für die kostenlose [Gemini CLI](https://github.com/google-gemini/gemini-cli): `--gemini` anhängen.
 
 Mit ESP-Gerät im WLAN: in `.env` ein `AGENT_LIGHT_TOKEN` setzen (nur Buchstaben und Ziffern). Ohne Token ist die Bridge aus Sicherheitsgründen nur auf deinem PC erreichbar. Das Token brauchen nur andere Geräte im WLAN (dein ESP). Claude-Hooks, eigene Skripte und der Simulator auf deinem PC kommen ohne aus.
 

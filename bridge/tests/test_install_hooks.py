@@ -35,3 +35,14 @@ def test_cli_writes_backup(tmp_path, capsys):
     assert (tmp_path / ".claude" / "settings.local.json.bak").exists()
     ih.main(["--project", str(tmp_path)])
     assert "Nichts zu tun" in capsys.readouterr().out
+
+
+def test_gemini_install_uses_relay_and_keeps_foreign(tmp_path):
+    mine = {"hooks": {"AfterAgent": [{"hooks": [{"type": "command", "command": "say fertig"}]}]}}
+    s, n = ih.install(mine, gemini=True)
+    assert n == 7 and "gemini_relay.py" in s["hooks"]["BeforeTool"][0]["hooks"][0]["command"]
+    assert ih.install(s, gemini=True)[1] == 0
+    back, removed = ih.remove(s, gemini=True)
+    assert removed == 7 and back == mine
+    ih.main(["--gemini", "--project", str(tmp_path)])
+    assert (tmp_path / ".gemini" / "settings.json").exists()

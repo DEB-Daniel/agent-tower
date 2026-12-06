@@ -4,6 +4,7 @@
     python -m agent_light.install_hooks --project .  # nur dieses Projekt: .claude/settings.local.json
     python -m agent_light.install_hooks --remove     # wieder austragen
     python -m agent_light.install_hooks --dry-run    # nur zeigen, nichts schreiben
+    python -m agent_light.install_hooks --gemini     # für Gemini CLI: ~/.gemini/settings.json
 
 Vorhandene Einstellungen und fremde Hooks bleiben erhalten. Vor dem Schreiben
 wird eine Sicherung (.bak) angelegt. Mehrmals ausführen schadet nicht.
@@ -16,6 +17,7 @@ import shutil
 import sys
 from pathlib import Path
 
+from .sources import gemini_hooks
 from .sources.claude_hooks import MAP
 
 URL = "http://localhost:8787/hooks/claude"
@@ -48,27 +50,43 @@ def _ours(h: dict, url: str) -> bool:
         h.get("url") == url or "localhost" in h.get("url", "") or "127.0.0.1" in h.get("url", ""))
 
 
-def install(settings: dict, url: str = URL) -> tuple[dict, int]:
+# ---------- Gemini CLI: nur Befehls-Hooks, darum ein kleines Weiterleit-Skript ----------
+RELAY = Path(__file__).with_name("gemini_relay.py")
+
+
+def gemini_hook(python: str | None = None) -> dict:
+    return {"type": "command", "name": "agent-light", "timeout": 3000,
+            "command": f'"{python or sys.executable}" "{RELAY}"'}
+
+
+def _ours_gemini(h: dict, url: str = "") -> bool:
+    return h.get("type") == "command" and "gemini_relay.py" in h.get("command", "")
+
+
+def install(settings: dict, url: str = URL, gemini: bool = False) -> tuple[dict, int]:
     """Trägt fehlende Hooks ein. Gibt (neue Einstellungen, Anzahl neu) zurück."""
     s = json.loads(json.dumps(settings))  # tiefe Kopie
     hooks = s.setdefault("hooks", {})
+    ours, new, evs = ((_ours_gemini, gemini_hook(), gemini_hooks.EVENTS) if gemini
+                      else (_ours, hook(url), events()))
     added = 0
-    for ev in events():
+    for ev in evs:
         groups = hooks.setdefault(ev, [])
-        if any(_ours(h, url) for g in groups for h in g.get("hooks", [])):
+        if any(ours(h, url) for g in groups for h in g.get("hooks", [])):
             continue
-        groups.append({"hooks": [hook(url)]})
+        groups.append({"hooks": [new]})
         added += 1
     return s, added
 
 
-def remove(settings: dict, url: str = URL) -> tuple[dict, int]:
+def remove(settings: dict, url: str = URL, gemini: bool = False) -> tuple[dict, int]:
     s = json.loads(json.dumps(settings))
+    ours = _ours_gemini if gemini else _ours
     hooks, removed = s.get("hooks", {}), 0
     for ev in list(hooks):
         for g in hooks[ev]:
             before = len(g.get("hooks", []))
-            g["hooks"] = [h for h in g.get("hooks", []) if not _ours(h, url)]
+            g["hooks"] = [h for h in g.get("hooks", []) if not ours(h, url)]
             removed += before - len(g["hooks"])
         hooks[ev] = [g for g in hooks[ev] if g.get("hooks")]
         if not hooks[ev]:
@@ -79,17 +97,21 @@ def remove(settings: dict, url: str = URL) -> tuple[dict, int]:
 
 
 def main(argv: list[str] | None = None) -> None:
-    ap = argparse.ArgumentParser(description="Agent-Light-Hooks in Claude Code eintragen")
+    ap = argparse.ArgumentParser(description="Agent-Light-Hooks in Claude Code (oder Gemini CLI) eintragen")
     ap.add_argument("--project", metavar="ORDNER", help="nur für dieses Projekt (.claude/settings.local.json)")
     ap.add_argument("--remove", action="store_true", help="Hooks wieder austragen")
     ap.add_argument("--dry-run", action="store_true", help="nichts schreiben, nur zeigen")
     ap.add_argument("--url", default=URL, help=f"Adresse der Bridge (Standard: {URL})")
+    ap.add_argument("--gemini", action="store_true", help="für Gemini CLI statt Claude Code")
     a = ap.parse_args(argv)
 
-    path = (Path(a.project) / ".claude" / "settings.local.json" if a.project
-            else Path.home() / ".claude" / "settings.json")
+    if a.gemini:
+        path = (Path(a.project) if a.project else Path.home()) / ".gemini" / "settings.json"
+    else:
+        path = (Path(a.project) / ".claude" / "settings.local.json" if a.project
+                else Path.home() / ".claude" / "settings.json")
     old = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
-    new, n = remove(old, a.url) if a.remove else install(old, a.url)
+    new, n = remove(old, a.url, a.gemini) if a.remove else install(old, a.url, a.gemini)
     verb = "entfernt" if a.remove else "eingetragen"
     if n == 0:
         print(f"Nichts zu tun: {path} ist schon aktuell.")
@@ -103,7 +125,9 @@ def main(argv: list[str] | None = None) -> None:
         shutil.copy2(path, path.with_suffix(path.suffix + ".bak"))
     path.write_text(json.dumps(new, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"{n} Hooks {verb}: {path}")
-    if not a.remove:
+    if a.gemini and not a.remove:
+        print("Gemini CLI neu starten, dann reagiert das Licht.")
+    elif not a.remove:
         print("Claude Code neu starten, dann reagiert das Licht.")
         print("\nBonus: Claude darf dich selbst rufen (MCP), in allen Projekten:")
         print(f'  claude mcp add --scope user agent-light -- "{sys.executable}" -m agent_light.mcp_server')
