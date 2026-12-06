@@ -54,6 +54,8 @@ python -m agent_light           # http://localhost:8787 öffnet den Simulator
 
 Claude Code verbinden: Inhalt von [`examples/claude-settings.json`](examples/claude-settings.json) in `~/.claude/settings.json` übernehmen. Ab jetzt leuchtet der Simulator, sobald Claude arbeitet oder dich fragt.
 
+Bonus: Claude kann das Licht auch selbst steuern (MCP). Einmal `claude mcp add agent-light -- python -m agent_light.mcp_server` im Ordner `bridge/`, dann kann Claude dich mit lila Licht rufen, wenn es eine Entscheidung braucht.
+
 Kostenlose KI: [Ollama](https://ollama.com) installieren, `ollama pull qwen2.5:7b`, fertig. Kein API-Key nötig.
 
 Hardware: `firmware/src/config.example.h` nach `config.h` kopieren, WLAN und PC-IP eintragen, dann `pio run -e esp32c3 -t upload`.
