@@ -16,6 +16,9 @@ jobs:
         run: ruff check .
       - name: Tests
         run: python -m pytest -q
+      - name: Firmware-Logik auf dem PC (Improv-Protokoll)
+        working-directory: firmware/test
+        run: g++ -std=c++17 -Wall -Werror -I../src test_improv.cpp -o test_improv && ./test_improv
   notebooks:
     name: Lern-Notebooks (Lösungen laufen durch)
     runs-on: ubuntu-latest

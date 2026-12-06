@@ -6,15 +6,20 @@
 #if defined(ESP32)
   #include <WiFi.h>
   #define DEVICE_NAME "esp32c3"
+  #define CHIP_NAME "ESP32-C3"
 #else
   #include <ESP8266WiFi.h>
   #define DEVICE_NAME "esp8266"
+  #define CHIP_NAME "ESP8266"
 #endif
 #include "settings.h"
 #include "anim.h"
 #include "led_driver.h"
+#include "discover.h"
+#include "improv.h"
+#include "store.h"
 
-#define FW_VERSION "0.1.0"
+#define FW_VERSION "0.2.0"
 #define MAX_AGENTS 8
 
 #ifdef LED_RGB
@@ -28,6 +33,11 @@ Light top, zoneAgent, zoneCi, agents[MAX_AGENTS];
 int agentCount = 0;
 bool connected = false;
 uint32_t lastSeen = 0;
+bool wsStarted = false;          // WebSocket erst starten, wenn WLAN da und Bridge gefunden
+bool bridgeFound = false;        // Adresse kam per mDNS (dann bei Problemen neu suchen)
+uint32_t wsSince = 0;
+String deviceId, deviceKey;
+improv::SerialSetup improvSerial;
 // Anzeige-Modus bei Streifen: 0 = alles eine Farbe, 1 = geteilt (Agent | CI), 2 = Segment pro Agent
 uint8_t mode = 1;
 
@@ -131,7 +141,10 @@ static void render() {
   // schickt zusätzlich alle ~10 s ein Lebenszeichen.
   bool isOffline = !connected || (lastSeen != 0 && t - lastSeen > 30000);
   if (isOffline) {
-    offline.r = offline.g = offline.b = 255; offline.anim = BLINK; offline.period = 5000; offline.brightness = 0.3f;
+    // Kein WLAN: weiß blinkt. WLAN da, aber Bridge fehlt oder Freigabe steht aus: weiß atmet.
+    bool wifi = WiFi.status() == WL_CONNECTED;
+    offline.r = offline.g = offline.b = 255; offline.brightness = 0.3f;
+    offline.anim = wifi ? BREATHE : BLINK; offline.period = wifi ? 3000 : 5000;
   }
   int n = driver.count();
   for (int i = 0; i < n; i++) {
@@ -150,29 +163,71 @@ static void render() {
   driver.show();
 }
 
+static bool wifiConnect(const char* ssid, const char* pass) {
+  WiFi.persistent(true);                 // im Browser eingegeben: für den nächsten Start merken
+  WiFi.begin(ssid, pass);
+  for (int i = 0; i < 40 && WiFi.status() != WL_CONNECTED; i++) delay(250);
+  return WiFi.status() == WL_CONNECTED;
+}
+
+static void startBridge() {
+  String host = BRIDGE_HOST;
+  uint16_t port = BRIDGE_PORT;
+  bridgeFound = false;
+  if (host.length() == 0) {              // keine feste IP: im WLAN suchen
+    if (!discover::bridge(host, port)) { Serial.println("Bridge noch nicht gefunden (mDNS)"); return; }
+    bridgeFound = true;
+  }
+  String path = "/ws";
+  if (strlen(BRIDGE_TOKEN)) path += String("?token=") + BRIDGE_TOKEN;
+  else path += "?device=" + deviceId + "&key=" + deviceKey;   // per Klick koppeln
+  Serial.printf("Bridge: %s:%u als %s\n", host.c_str(), port, deviceId.c_str());
+  ws.begin(host, port, path);
+  wsStarted = true;
+  wsSince = millis();
+}
+
 void setup() {
   Serial.begin(115200);
   driver.begin();
   pinMode(PIN_BUTTON, INPUT_PULLUP);
-  WiFi.persistent(false);               // WLAN-Daten nicht bei jedem Start in den Flash schreiben
   WiFi.mode(WIFI_STA);
-  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
-  Serial.printf("\nAgent Light %s (%s), verbinde WLAN %s\n", FW_VERSION, DEVICE_NAME, WIFI_SSID);
-  String path = "/ws";
-  if (strlen(BRIDGE_TOKEN)) path += String("?token=") + BRIDGE_TOKEN;
-  ws.begin(BRIDGE_HOST, BRIDGE_PORT, path);
+  deviceId = store::deviceId();
+  deviceKey = store::key();
+  if (strlen(WIFI_SSID)) {               // WLAN aus config.h
+    WiFi.persistent(false);              // nicht bei jedem Start in den Flash schreiben
+    WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+  } else {
+    WiFi.begin();                        // im Browser eingerichtet: gespeicherte Daten nehmen
+  }
+  Serial.printf("\nAgent Light %s (%s) %s\n", FW_VERSION, DEVICE_NAME, deviceId.c_str());
+  improvSerial.begin(Serial, "Agent Light", FW_VERSION, CHIP_NAME, deviceId.c_str());
+  improvSerial.connect = wifiConnect;
   ws.onEvent(onWsEvent);
   ws.setReconnectInterval(3000);
   ws.enableHeartbeat(15000, 3000, 2);   // erkennt abgerissene Verbindungen
 }
 
 void loop() {
-  ws.loop();
+  bool online = WiFi.status() == WL_CONNECTED;
+  improvSerial.poll(online);
+  static bool mdnsUp = false;
+  if (online && !mdnsUp) { discover::begin(deviceId); mdnsUp = true; }
+  discover::update();
+  static uint32_t lastTry = 0;
+  if (online && !wsStarted && millis() - lastTry > 5000) { lastTry = millis(); startBridge(); }
+  if (wsStarted) ws.loop();
   // Verbunden, aber 30 s keine Frames (Bridge hat uns verworfen): neu verbinden
   if (connected && lastSeen != 0 && millis() - lastSeen > 30000) {
     ws.disconnect();
     lastSeen = millis();
   }
+  // Per mDNS gefundene Bridge seit 60 s nicht erreichbar (neue IP?): neu suchen
+  if (wsStarted && bridgeFound && !connected && millis() - wsSince > 60000) {
+    ws.disconnect();
+    wsStarted = false;
+  }
+  if (connected) wsSince = millis();
   handleButton();
   static uint32_t lastRender = 0;
   if (millis() - lastRender >= 20) {   // 50 Bilder pro Sekunde
