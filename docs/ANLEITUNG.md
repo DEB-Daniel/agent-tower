@@ -105,7 +105,7 @@ Optional: Erklärung auch auf Discord. Im Discord-Kanal unter *Integrationen →
 
 ### Teile
 
-Standard ist ein **LED-Ring**: drei Kabel, kein Widerstand, und er zeigt Agent und Build gleichzeitig (links Agent, rechts CI). Die einzelne RGB-LED ist die Minimal-Variante, sie zeigt immer nur das Wichtigste.
+Standard ist ein **LED-Ring**: drei Kabel, kein Widerstand, und er zeigt Agent und Build gleichzeitig (eine Hälfte Agent, die andere Build). Die einzelne RGB-LED ist die Minimal-Variante, sie zeigt immer nur das Wichtigste.
 
 | Teil | Anzahl | Hinweis |
 |---|---|---|
@@ -116,7 +116,16 @@ Standard ist ein **LED-Ring**: drei Kabel, kein Widerstand, und er zeigt Agent u
 | Steckbrett, Jumper-Kabel | | |
 | *Minimal-Variante:* RGB-LED, gemeinsame Kathode | 1 | + 3 Widerstände 220 Ω |
 
-Kosten: etwa 5 € bei Bestellung aus China (2 bis 4 Wochen Lieferzeit), etwa 10 bis 15 € bei schnellen Händlern. Suchbegriffe: „ESP32-C3 Super Mini“ und „WS2812B Ring 8 LED“. Ein Gehäuse mit Diffusor zum Drucken ist in Arbeit ([#10](https://github.com/DEB-Daniel/agent-tower/issues/10)).
+Kosten: etwa 5 € bei Bestellung aus China (2 bis 4 Wochen Lieferzeit), etwa 10 bis 15 € bei schnellen Händlern. Ein Gehäuse mit Diffusor zum Drucken ist in Arbeit ([#10](https://github.com/DEB-Daniel/agent-tower/issues/10)).
+
+**Einkaufsliste** (Suchlinks, weil sich Angebote ständig ändern):
+
+| Was | Suchbegriff | Achte auf |
+|---|---|---|
+| ESP32-C3 Super Mini | [eBay](https://www.ebay.de/sch/i.html?_nkw=ESP32-C3+Super+Mini) · [Amazon](https://www.amazon.de/s?k=ESP32-C3+Super+Mini) · [AliExpress](https://de.aliexpress.com/w/wholesale-ESP32-C3-Super-Mini.html) | USB-C, „Stiftleisten gelötet“ (sonst selbst löten), 4 MB Flash |
+| LED-Ring 8 LEDs | [eBay](https://www.ebay.de/sch/i.html?_nkw=WS2812B+Ring+8+LED) · [Amazon](https://www.amazon.de/s?k=WS2812B+Ring+8+LED) · [AliExpress](https://de.aliexpress.com/w/wholesale-WS2812B-ring-8.html) | WS2812B oder SK6812, 5 V. Meist **ohne** Kabel: dann 3 Drähte anlöten (die einfachste Lötarbeit, die es gibt) |
+| Jumper-Kabel Buchse–Buchse | [eBay](https://www.ebay.de/sch/i.html?_nkw=Jumper+Kabel+female+female) | 3 Stück reichen, ohne Steckbrett direkt Board an Ring |
+| USB-C-Kabel | hast du wahrscheinlich | muss **Daten** übertragen, nicht nur laden |
 
 ### Standard: LED-Ring
 
