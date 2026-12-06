@@ -4,6 +4,7 @@ Endpunkte
   POST /hooks/claude   rohes Claude-Code-Hook-JSON
   POST /events         generisches Event {"source","state","detail"} (z.B. aus Skripten/CI)
   POST /button         Taster simulieren {"press":"short|long"}
+  POST /demo           Messe-Demo abspielen
   POST /analyze        CI-Log per KI analysieren (Demo/Eval)
   GET  /state          aktueller Frame + alle Quellen (Debug)
   WS   /ws             Geräte und Simulator: bekommen Frames, schicken hello/button
@@ -22,7 +23,7 @@ from fastapi import FastAPI, Header, HTTPException, WebSocket, WebSocketDisconne
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel
 
-from . import sinks_discord
+from . import demo, sinks_discord
 from .ai import providers
 from .ai.analysis import Analysis, analyze
 from .ai.history import History
@@ -176,6 +177,18 @@ def create_app(engine: Engine | None = None, token: str | None = None,
         res = engine.button(b.press)
         await hub.push()
         return {"ok": True, "result": res}
+
+    demo_task: dict = {}
+
+    @app.post("/demo")
+    async def start_demo(speed: float = 1.0, authorization: str | None = Header(None)):
+        """Spielt die Messe-Demo ab (läuft im Hintergrund, ca. 30 s)."""
+        check(authorization)
+        t = demo_task.get("t")
+        if t and not t.done():
+            return {"ok": True, "running": True}
+        demo_task["t"] = asyncio.create_task(demo.play(engine.set, hub.push, max(0.1, speed)))
+        return {"ok": True, "running": True, "steps": len(demo.STORY)}
 
     @app.post("/analyze")
     async def analyze_log(body: AnalyzeIn, authorization: str | None = Header(None)):
