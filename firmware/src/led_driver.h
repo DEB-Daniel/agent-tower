@@ -1,11 +1,7 @@
 // LED-Abstraktion: main.cpp kennt nur LedDriver. Welche Hardware, entscheidet ein Build-Flag.
 #pragma once
 #include <Arduino.h>
-#if __has_include("config.h")
-#include "config.h"
-#else
-#include "config.example.h"
-#endif
+#include "settings.h"
 
 class LedDriver {
  public:

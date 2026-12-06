@@ -10,12 +10,7 @@
   #include <ESP8266WiFi.h>
   #define DEVICE_NAME "esp8266"
 #endif
-#if __has_include("config.h")
-#include "config.h"
-#else
-#warning "config.h fehlt: nutze config.example.h (cp src/config.example.h src/config.h)"
-#include "config.example.h"
-#endif
+#include "settings.h"
 #include "anim.h"
 #include "led_driver.h"
 
