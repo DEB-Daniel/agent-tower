@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Agent Light</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,800&family=Archivo:wght@400;600&family=JetBrains+Mono&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: Erklärung für den Teamkollegen, ruhig und klar
+   IDEA ein Schaltplan, durch den ein Signal wandert: vom Agent bis zur LED
+   PICTURE die Route Claude Code → Bridge → LED, Schritt für Schritt durchklickbar, LED leuchtet live
+   COLOUR Nacht-Schreibtisch #111014, Lila #8B2BE2 führt, Signalfarben nur für Zustände
+   TYPE Archivo breit 800 + Archivo, Mono für Befehle
+   LAYOUT oben Route + LED nebeneinander, darunter Schritte; mobil gestapelt */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#111014);--ink:light-dark(#141217,#ecebf0);--mut:light-dark(#5d5a66,#a29fae);--line:light-dark(#e3e1e8,#2a2830);--pan:light-dark(#f6f5f8,#1a181f);--lila:#8B2BE2;--l2:light-dark(#6a17b8,#b57cf2)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}.w{max-width:1160px;margin:0 auto}
+.alt{background:var(--pan)}
+h1,h2{font-stretch:112%;font-weight:800;letter-spacing:-.02em;line-height:1.05;text-wrap:balance;margin:0 0 .4em}
+h1{font-size:clamp(32px,5vw,48px)}h2{font-size:clamp(24px,3vw,32px)}h3{font-size:18px;margin:0 0 .3em}
+p{max-width:68ch;margin:.3em 0 .8em}.lead{font-size:18px}.mut{color:var(--mut);font-size:14px}
+.top{border-top:8px solid var(--lila)}
+nav{display:flex;flex-wrap:wrap;gap:6px 18px;font-weight:600;margin-top:14px}nav a{color:var(--l2);text-decoration:none}
+.hero{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:24px;margin-top:24px;align-items:stretch}
+.route{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;align-items:stretch}
+.st{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--bg);transition:border-color .2s,box-shadow .2s}
+.st.on{border-color:var(--lila);box-shadow:0 0 0 2px var(--lila) inset}
+.st b{display:block;font-size:15px}.st span{font-size:13px;color:var(--mut)}
+.stage{background:#0b0a0d;border-radius:16px;display:grid;place-items:center;padding:24px;gap:14px;color:#cfccd6;text-align:center}
+#led{width:110px;height:110px;border-radius:50%;background:#222;transition:background .3s,box-shadow .3s}
+#msg{font-size:15px;min-height:3em;max-width:32ch}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;align-items:center}
+button{min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--line);background:var(--pan);color:var(--ink);font:600 15px Archivo,sans-serif;cursor:pointer}
+button.pri{background:var(--lila);color:#fff;border-color:var(--lila)}
+button:focus-visible{outline:3px solid var(--lila);outline-offset:2px}
+#stepn{color:var(--mut);font-size:14px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.card{border:1px solid var(--line);border-radius:12px;padding:16px;background:var(--bg)}
+.card code{font-size:13px}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--mut);font-weight:600;font-size:14px}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px;vertical-align:-1px}
+.scroll{overflow-x:auto}
+pre{overflow-x:auto;background:#0b0a0d;color:#e6e3ee;border-radius:10px;padding:14px;font:13px/1.55 'JetBrains Mono',monospace;margin:.4em 0 1em}
+code{font-family:'JetBrains Mono',monospace;overflow-wrap:anywhere}
+ol.steps{padding-left:1.2em}ol.steps li{margin-bottom:14px}
+a{color:var(--l2)}
+.cta,.cta2{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border-radius:10px;font-weight:600;text-decoration:none}
+.cta{background:var(--lila);color:#fff}.cta2{border:1px solid var(--line);color:var(--ink)}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}.grid3{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.route{grid-template-columns:repeat(2,minmax(0,1fr))}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}}
+@media(prefers-reduced-motion:reduce){#led{transition:none}}
+</style></head><body>
+
+<header class="band top"><div class="w">
+<h1>Agent Light: dein KI-Agent ruft dich mit Licht</h1>
+<p class="lead">Ein kleines Python-Programm auf deinem PC (die <b>Bridge</b>) hört zu, was Claude Code und GitHub gerade tun, entscheidet, welches Licht am wichtigsten ist, und schickt es an die LED. Klick dich unten durch einen echten Ablauf.</p>
+<div class="ctl" style="margin-top:4px"><a class="cta" href="simulator/">Live-Demo im Browser</a><a class="cta2" href="https://github.com/DEB-Daniel/agent-tower">Code auf GitHub</a><a class="cta2" href="https://github.com/DEB-Daniel/agent-tower/blob/main/docs/ANLEITUNG.md">Bau-Anleitung</a></div>
+<nav class="scroll"><a href="#teile">Die Teile</a><a href="#licht">Lichtsprache</a><a href="#ki">KI-Teil</a><a href="#start">Selbst starten</a><a href="#github">GitHub-Ablauf</a><a href="#offen">Was noch fehlt</a></nav>
+<div class="hero">
+ <div><div class="route" id="route"></div>
+  <div class="ctl"><button id="prev">Zurück</button><button class="pri" id="next">Weiter</button><span id="stepn"></span></div>
+  <p id="why" style="margin-top:12px"></p></div>
+ <div class="stage"><div id="led" aria-hidden="true"></div><div id="msg"></div></div>
+</div></div></header>
+
+<section class="band alt" id="teile"><div class="w">
+<h2>Vier Teile, eine Aufgabe pro Teil</h2>
+<div class="grid3" style="grid-template-columns:repeat(auto-fit,minmax(15em,1fr))">
+<div class="card"><h3>Quellen</h3><p><b>Claude Code</b> meldet sich über <i>Hooks</i>: bei jedem Schritt schickt es eine kleine Nachricht an <code>localhost:8787/hooks/claude</code>. <b>GitHub</b> fragt die Bridge alle 30–90 s selbst ab. Dazu kommt der <b>Taster</b> am Gerät.</p></div>
+<div class="card"><h3>Bridge (Gehirn)</h3><p>Merkt sich pro Agent und pro Repo den Zustand. Jeder Zustand hat eine Priorität, der wichtigste gewinnt. Zustände laufen nach einer Zeit ab. Ordner <code>bridge/</code>.</p></div>
+<div class="card"><h3>KI-Analyse</h3><p>Nur bei rotem Build: Log holen, auf die wichtigen Zeilen kürzen, lokale KI (Ollama) fragt nach Ursache und Fix, Antwort in festem Format. Ergebnis aufs Licht und optional nach Discord.</p></div>
+<div class="card"><h3>Anzeige</h3><p><b>ESP32-C3</b> (oder ESP8266) hält eine WebSocket-Verbindung zur Bridge und rendert die Animation selbst. Der <b>Simulator</b> im Browser macht genau dasselbe, damit wir ohne Hardware testen können.</p></div>
+</div>
+<p class="mut" style="margin-top:14px">Warum rechnet nicht der ESP selbst? Er hat zu wenig Speicher für verschlüsselte Verbindungen zu GitHub, Discord oder einer KI. Und Schlüssel gehören nicht auf ein Gerät, das man herumreicht.</p>
+</div></section>
+
+<section class="band" id="licht"><div class="w">
+<h2>Lichtsprache: der wichtigste Zustand gewinnt</h2>
+<div class="scroll"><table class="stack"><thead><tr><th>Licht</th><th>Bedeutung</th><th>Rang</th><th>Verschwindet</th></tr></thead><tbody id="lt"></tbody></table></div>
+<p class="mut">Taster kurz: obersten Zustand quittieren. Taster 2 s: Fokus-Modus, dann zeigt das Licht nur noch „Agent wartet“ und „Build rot“.</p>
+</div></section>
+
+<section class="band alt" id="ki"><div class="w">
+<h2>Der KI-Teil: kein „schick alles an ChatGPT“</h2>
+<div class="grid3">
+<div class="card"><h3>1. Log kürzen</h3><p>Aus tausenden Zeilen bleiben ca. 80: Zeilen mit „error“, „failed“, „assert“ plus Umgebung. Farbcodes und Zeitstempel fliegen raus. Kleine lokale Modelle werden dadurch erst brauchbar. <code>ai/logprep.py</code></p></div>
+<div class="card"><h3>2. Festes Antwortformat</h3><p>Die KI muss JSON liefern: Kategorie, Sicherheit, Ursache, Test, Dateien, Fix. Passt die Antwort nicht, fragt die Bridge einmal nach. <code>ai/analysis.py</code></p></div>
+<div class="card"><h3>3. Gedächtnis</h3><p>Frühere Fehler liegen in SQLite. Fällt derselbe Test immer wieder mal durch, erkennt die KI „flaky“ und das Licht wird orange statt rot. <code>ai/history.py</code></p></div>
+</div>
+<p style="margin-top:14px"><b>Bonus MCP:</b> Claude bekommt Werkzeuge, um das Licht selbst zu steuern, z. B. <code>request_attention("Welche Farbe für Fehler?")</code>. Hooks sagen, <i>was</i> Claude tut, MCP lässt Claude <i>aktiv</i> rufen.</p>
+</div></section>
+
+<section class="band" id="start"><div class="w">
+<h2>Selbst starten in 5 Minuten</h2>
+<ol class="steps">
+<li>Repo holen und Bridge starten:<pre>git clone https://github.com/DEB-Daniel/agent-tower
+cd agent-tower/bridge
+pip install -r requirements.txt
+python -m agent_light</pre></li>
+<li>Browser auf <code>http://localhost:8787</code>, „Demo abspielen“ klicken (oder ohne Installation: <a href="simulator/">Live-Demo</a>). Die LED im Simulator erzählt den ganzen Ablauf.</li>
+<li>Claude Code verbinden: Inhalt von <code>examples/claude-settings.json</code> in <code>~/.claude/settings.json</code> kopieren. Ab jetzt reagiert der Simulator auf deine echten Claude-Sitzungen.</li>
+<li>KI kostenlos: <a href="https://ollama.com">Ollama</a> installieren, <code>ollama pull qwen2.5:7b</code>. In <code>.env</code> dein Repo bei <code>AGENT_LIGHT_REPOS</code> eintragen.</li>
+<li>Hardware (später): <code>firmware/src/config.example.h</code> → <code>config.h</code>, WLAN, PC-IP und Token eintragen, dann <code>pio run -e esp32c3 -t upload</code>.</li>
+</ol>
+</div></section>
+
+<section class="band alt" id="github"><div class="w">
+<h2>So arbeiten wir auf GitHub</h2>
+<div class="grid3">
+<div class="card"><h3>Issue</h3><p>Jede Aufgabe ist ein Issue mit Label (bridge, firmware, ki …) und Meilenstein (Software-Kern, Hardware, Bausatz). Wer anfängt, schreibt „Ich bin dran“.</p></div>
+<div class="card"><h3>Branch + PR</h3><p>Pro Issue ein Branch wie <code>feat/3-mcp-server</code>. Der Pull Request schließt das Issue mit „Closes #3“, die Karte im Board wandert dann auf „Done“.</p></div>
+<div class="card"><h3>CI</h3><p>Bei jedem PR prüft GitHub Actions automatisch: Code-Stil (ruff), alle Tests (pytest) und ob die Firmware für ESP32-C3 und ESP8266 baut. Erst grün, dann mergen.</p></div>
+</div>
+<p style="margin-top:14px">Tests laufen in unter einer Sekunde, ohne Internet und ohne Hardware: Zeit, GitHub und KI werden im Test durch Attrappen ersetzt. Genau das macht sie gut als Lernbeispiel.</p>
+</div></section>
+
+<section class="band" id="offen"><div class="w">
+<h2>Was noch fehlt</h2>
+<div class="scroll"><table class="stack"><thead><tr><th>Thema</th><th>Stand</th></tr></thead><tbody>
+<tr><td>Firmware auf echter LED testen</td><td>baut in der CI, Hardware fehlt noch</td></tr>
+<tr><td>LED-Typ festlegen (RGB-LED oder Streifen)</td><td>Team-Entscheidung</td></tr>
+<tr><td>KI mit echtem Ollama-Modell testen + Eval-Set</td><td>offen</td></tr>
+<tr><td>Lern-Notebooks mit Lückencode</td><td>offen, nach dem Bau</td></tr>
+</tbody></table></div>
+<p class="mut">Alles mit Details: <a href="https://github.com/DEB-Daniel/agent-tower/issues">Issues auf GitHub</a>.</p>
+</div></section>
+
+<script>{
+const L={agent_waiting:['#8B2BE2','breathe','Agent wartet auf dich',100,'wenn du antwortest oder quittierst'],ci_failed:['#FF1E1E','flash','Build fehlgeschlagen',90,'beim Quittieren oder nächsten Build'],agent_error:['#E0218A','blink','Agent abgestürzt',85,'nach 10 min'],ci_flaky:['#FF7A00','breathe','Test schlägt nur manchmal fehl',80,'nach 30 min'],ci_running:['#FFB000','pulse','Build läuft',60,'wenn der Build fertig ist'],agent_working:['#8B2BE2','dim','Agent arbeitet',50,'nach 15 min ohne Meldung'],agent_done:['#00E676','flash1','Agent fertig',40,'nach 8 s'],ci_passed:['#00E676','flash1','Tests bestanden',40,'nach 20 s'],idle:['#2F6FD6','idle','Nichts los',0,'–']};
+document.getElementById('lt').innerHTML=Object.entries(L).map(([k,v])=>`<tr><td><span class="dot" style="background:${v[0]}"></span>${v[2]}</td><td><code>${k}</code></td><td>${v[3]}</td><td>${v[4]}</td></tr>`).join('');
+const R=['Claude Code','Bridge','KI / GitHub','LED'];
+const S=[
+ [0,'agent_working','Du gibst Claude eine Aufgabe.','Claude Code schickt beim Start den Hook „UserPromptSubmit“ an die Bridge. Die Bridge setzt „Agent arbeitet“: Lila, gedimmt.'],
+ [0,'agent_waiting','Claude will einen Befehl ausführen und fragt dich.','Hook „PermissionRequest“: höchste Priorität, Lila atmet, optional piept es. Du siehst es aus dem Augenwinkel, auch beim Zocken.'],
+ [1,'agent_working','Du erlaubst es, Claude arbeitet weiter.','Der nächste Hook (PostToolUse) setzt den Agent zurück auf „arbeitet“.'],
+ [2,'ci_running','Claude pusht, GitHub Actions startet.','Die Bridge fragt GitHub ab und sieht „in_progress“: Build läuft (Prio 60) schlägt Agent arbeitet (Prio 50), das Licht pulsiert gelb.'],
+ [2,'ci_failed','Der Build wird rot.','Rot blitzt doppelt. Gleichzeitig holt die Bridge das Log und gibt es gekürzt an die lokale KI.'],
+ [2,'ci_failed','KI: „test_add erwartet 4, bekommt 3. Fehler in add().“','Antwort im festen JSON-Format. Ist es „flaky“, wird das Licht orange. Die Erklärung geht optional an Discord.'],
+ [3,'ci_passed','Claude behebt den Fehler, der Build wird grün.','Grün blitzt kurz und verschwindet nach 20 s von selbst.'],
+ [3,'idle','Nichts mehr zu tun.','Das Licht glimmt ganz leicht blau. Kommt keine Bridge-Nachricht mehr an, blinkt es weiß: offline.']];
+const route=document.getElementById('route');
+route.innerHTML=R.map((r,i)=>`<div class="st" id="r${i}"><b>${r}</b><span>${['meldet per Hook','entscheidet','analysiert','zeigt an'][i]}</span></div>`).join('');
+let i=0,t0=performance.now(),ts=0;
+const led=document.getElementById('led'),msg=document.getElementById('msg'),why=document.getElementById('why'),n=document.getElementById('stepn');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function show(){const s=S[i];for(let k=0;k<4;k++)document.getElementById('r'+k).classList.toggle('on',k===s[0]||k===1||(k===3));
+ msg.textContent=s[2];why.textContent=s[3];n.textContent=`Schritt ${i+1} von ${S.length}`;ts=performance.now()}
+function rgb(h,k){const v=parseInt(h.slice(1),16);return `rgb(${(v>>16&255)*k|0},${(v>>8&255)*k|0},${(v&255)*k|0})`}
+function draw(){const s=L[S[i][1]],t=performance.now()-t0,p=(t%1500)/1500;let k=1;
+ if(!reduce){if(s[1]==='breathe')k=.15+.85*(.5-.5*Math.cos(2*Math.PI*p));else if(s[1]==='pulse')k=.6+.4*Math.sin(2*Math.PI*(t%1600)/1600);else if(s[1]==='flash'){const q=(t%3000)/3000;k=(q<.08||(q>.16&&q<.24))?1:(q<.4?.1:.6)}else if(s[1]==='flash1')k=(performance.now()-ts)<2000?1:.3;else if(s[1]==='blink')k=p<.5?1:.15}
+ if(s[1]==='dim')k=.3;if(s[1]==='idle')k=.12;
+ led.style.background=rgb(s[0],k);led.style.boxShadow=`0 0 ${10+50*k}px ${rgb(s[0],k)}`;requestAnimationFrame(draw)}
+document.getElementById('next').addEventListener('click',()=>{i=(i+1)%S.length;show()});
+document.getElementById('prev').addEventListener('click',()=>{i=(i-1+S.length)%S.length;show()});
+addEventListener('keydown',e=>{if(e.key==='ArrowRight'){i=(i+1)%S.length;show()}if(e.key==='ArrowLeft'){i=(i-1+S.length)%S.length;show()}});
+show();requestAnimationFrame(draw);
+}</script>
+<footer class="band alt"><div class="w mut">Ein Bausatz aus dem Studiengang Digital Engineering (DEB), Hochschule Esslingen. Gebaut mit Claude Code.</div></footer>
+</body></html>
