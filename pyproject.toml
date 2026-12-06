@@ -1,5 +1,5 @@
 # Einrichten: uv sync   (installiert Python, Bridge und alle Pakete in .venv)
-# Starten:    uv run agent-light   oder   start.bat / start.sh
+# Starten:    start.bat / start.sh   oder   uv run agent-light
 [project]
 name = "agent-light"
 version = "0.2.0"

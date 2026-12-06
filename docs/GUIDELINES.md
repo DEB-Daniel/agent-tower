@@ -21,7 +21,7 @@ Daraus folgt: **professionell, aber nie abschreckend.** Er soll in 30 Sekunden e
 ## 4. Sprache
 - Deutsch, du-Form, kurz. Fachbegriffe beim ersten Mal in einem Halbsatz erklären.
 - Kein Uni-Ton, keine Marketing-Floskeln. Wie ein guter README eines Open-Source-Projekts.
-- Fehlermeldungen sagen, was zu tun ist („Bridge nicht erreichbar: läuft `python -m agent_light`?“).
+- Fehlermeldungen sagen, was zu tun ist („Bridge nicht erreichbar: läuft `start.bat`?“).
 
 ## 5. Licht und Farbe (Fach Nutzerverhalten)
 - **Lila gehört dem Agent.** Keine andere Bedeutung bekommt Lila.
