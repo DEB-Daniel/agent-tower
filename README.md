@@ -54,6 +54,8 @@ python -m agent_light           # http://localhost:8787 öffnet den Simulator
 
 Claude Code verbinden: Inhalt von [`examples/claude-settings.json`](examples/claude-settings.json) in `~/.claude/settings.json` übernehmen. Ab jetzt leuchtet der Simulator, sobald Claude arbeitet oder dich fragt.
 
+Wie gut ist die KI? `python -m agent_light.eval` prüft 15 typische Build-Fehler und zeigt die Trefferquote. So lassen sich Modelle ehrlich vergleichen.
+
 Kostenlose KI: [Ollama](https://ollama.com) installieren, `ollama pull qwen2.5:7b`, fertig. Kein API-Key nötig.
 
 Hardware: `firmware/src/config.example.h` nach `config.h` kopieren, WLAN und PC-IP eintragen, dann `pio run -e esp32c3 -t upload`.
