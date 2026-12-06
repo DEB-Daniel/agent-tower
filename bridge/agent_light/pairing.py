@@ -40,6 +40,8 @@ class Pairing:
         known = self.paired.get(device)
         if known is not None:
             return hmac.compare_digest(known, _h(key))
+        if device not in self.pending and len(self.pending) >= 5:
+            return False  # nicht beliebig viele Anfragen sammeln
         self.pending[device] = {"hash": _h(key), "ip": ip, "since": self.clock()}
         # alte Anfragen (älter als 10 min) vergessen
         for d in [d for d, p in self.pending.items() if self.clock() - p["since"] > 600]:
