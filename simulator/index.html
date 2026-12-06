@@ -64,7 +64,7 @@ const L=s=>({state:s,color:LOOKS[s].color,anim:LOOKS[s].anim,period_ms:LOOKS[s].
 
 // ---- Lichtlogik im Browser: gleiche Regeln wie bridge/agent_light/engine.py ----
 const eng={entries:{},focus:false,
- set(src,state,detail=''){if(state==='idle'||state===null){delete this.entries[src];return}this.entries[src]={src,state,since:now(),detail}},
+ set(src,state,detail=''){if(state==='idle'||state===null){delete this.entries[src];return}const old=this.entries[src];if(!detail&&old)detail=old.detail;this.entries[src]={src,state,since:now(),detail}},
  expire(){for(const k in this.entries){const e=this.entries[k],ttl=LOOKS[e.state].ttl_s;if(ttl!==null&&now()-e.since>ttl)delete this.entries[k]}},
  ranked(kind){this.expire();return Object.values(this.entries).filter(e=>(!kind||LOOKS[e.state].kind===kind)&&(!this.focus||LOOKS[e.state].critical)).sort((a,b)=>LOOKS[b.state].priority-LOOKS[a.state].priority||b.since-a.since)},
  button(press){if(press==='long'){this.focus=!this.focus;return}const top=this.ranked()[0];if(top)delete this.entries[top.src]},

@@ -36,6 +36,9 @@ class Engine:
         if state == "idle":
             self.entries.pop(source, None)
             return
+        old = self.entries.get(source)
+        if not detail and old:  # z. B. Stop-Event ohne cwd: Projektname behalten
+            detail = old.detail
         self.entries[source] = Entry(source, state, self.clock(), detail)
 
     def clear(self, source: str) -> None:
