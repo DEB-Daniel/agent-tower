@@ -95,7 +95,7 @@ static void onWsEvent(WStype_t type, uint8_t* payload, size_t len) {
     case WStype_CONNECTED: {
       connected = true;
       JsonDocument hello;
-      hello["v"] = 1; hello["type"] = "hello"; hello["device"] = DEVICE_NAME;
+      hello["v"] = 1; hello["type"] = "hello"; hello["device"] = DEVICE_NAME; hello["id"] = deviceId;
       hello["fw"] = FW_VERSION; hello["leds"] = driver.count();
       hello["mode"] = driver.count() == 1 ? "single" : (mode == 2 ? "segments" : (mode == 1 ? "split" : "single"));
       String s; serializeJson(hello, s); ws.sendTXT(s);
@@ -181,7 +181,8 @@ static void startBridge() {
   String path = "/ws";
   if (strlen(BRIDGE_TOKEN)) path += String("?token=") + BRIDGE_TOKEN;
   else path += "?device=" + deviceId + "&key=" + deviceKey;   // per Klick koppeln
-  Serial.printf("Bridge: %s:%u als %s\n", host.c_str(), port, deviceId.c_str());
+  Serial.printf("Bridge: %s:%u als %s (Code %s)\n", host.c_str(), port, deviceId.c_str(),
+                deviceKey.substring(0, 4).c_str());
   ws.begin(host, port, path);
   wsStarted = true;
   wsSince = millis();
