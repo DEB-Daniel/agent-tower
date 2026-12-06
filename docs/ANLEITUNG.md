@@ -205,7 +205,7 @@ AGENT_LIGHT_WLED=192.168.1.50
 uv run python -m agent_light.sinks_lamps hue 192.168.1.20
 ```
 
-Der Befehl gibt drei Zeilen für `.env` aus. Bei `AGENT_LIGHT_HUE_LIGHTS` die Nummer deiner Lampe eintragen. Hue kann nicht so schön atmen wie der Ring: Wartet dein Agent, pulsiert die Lampe 15 Sekunden lang und bleibt dann lila.
+Der Befehl zeigt deine Lampen mit Nummer und Name und gibt drei Zeilen für `.env` aus. Bei `AGENT_LIGHT_HUE_LIGHTS` die Nummern deiner Lampen eintragen (mit Komma), dann die Bridge neu starten. Ist nichts los, geht die Hue-Lampe aus (`AGENT_LIGHT_LAMP_IDLE=dim` lässt sie schwach blau an). Hue kann nicht so schön atmen wie der Ring: Wartet dein Agent, pulsiert die Lampe 15 Sekunden lang und bleibt dann lila.
 
 > **Und Alexa / Echo Dot?** Geht leider nicht. Amazon lässt eigene Programme nicht an den Leuchtring.
 
