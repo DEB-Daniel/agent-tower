@@ -100,7 +100,7 @@ const NAMES={agent_waiting:'Agent wartet auf dich',ci_failed:'Build fehlgeschlag
 const DESC={agent_waiting:'Claude fragt um Erlaubnis oder hat eine Rückfrage. Schau rein.',ci_failed:'Die Tests auf GitHub sind rot. Unter dem Licht steht, welches Repo.',agent_error:'Die Sitzung ist mit einem Fehler stehen geblieben.',ci_flaky:'Ein Test schlägt nur manchmal fehl. Eilt nicht, lohnt sich aber.',ci_running:'GitHub Actions prüft gerade deinen Code.',agent_working:'Claude ist beschäftigt. Du musst nichts tun.',agent_done:'Claude ist fertig und wartet auf deine nächste Nachricht.',ci_passed:'Alle Tests sind grün.',idle:'Keine Sitzung und kein Build aktiv.',offline:'Die LED erreicht die Bridge nicht. Läuft start.bat?'};
 const PAT={breathe:'pulsiert langsam',chase:'Lauflicht',double_flash:'blitzt doppelt',blink:'blinkt',flash_then_dim:'blitzt kurz, dann ruhig',solid:'leuchtet ruhig'};
 const SOUND={chirp:'piept',alarm:'Alarmton'};
-const GROUPS=[['agent','Agent (Claude Code, Gemini CLI)'],['ci','Build (GitHub Actions)'],['none','Sonst']];
+const GROUPS=[['agent','Agent (Claude Code, Gemini CLI, Codex CLI)'],['ci','Build (GitHub Actions)'],['none','Sonst']];
 function pattern(s){const k=LOOKS[s],p=[PAT[k.anim]||k.anim];if(k.brightness<.3)p.push('gedimmt');if(SOUND[k.sound])p.push(SOUND[k.sound]);
  if(k.critical)p.push('auch im Fokus-Modus');if(k.ttl_s!==null&&k.ttl_s<=60)p.push(`geht nach ${k.ttl_s} s aus`);return p.join(' · ')}
 const looksOf=kind=>Object.keys(LOOKS).filter(s=>LOOKS[s].kind===kind);  // schon nach Priorität sortiert
@@ -196,7 +196,7 @@ async function loadSessions(){
 // Quelle → Anzeigename: „agent:claude:1a2b3c4d“ heißt wie sein Projektordner, „ci:owner/repo“ wie das Repo
 function who(s){const [k,tool,...rest]=s.source.split(':');
  if(k==='ci')return{name:s.source.slice(3),sub:s.detail};
- return{name:s.detail||'Sitzung '+(rest.join(':')||tool),sub:{claude:'Claude Code',gemini:'Gemini CLI'}[tool]||''}}
+ return{name:s.detail||'Sitzung '+(rest.join(':')||tool),sub:{claude:'Claude Code',gemini:'Gemini CLI',codex:'Codex CLI'}[tool]||''}}
 function ago(sec){return sec<60?'gerade eben':sec<3600?`seit ${Math.floor(sec/60)} min`:`seit ${Math.floor(sec/3600)} h`}
 function renderSessions(){const ul=$('sessions'),extra=(performance.now()-sessAt)/1000;ul.replaceChildren();
  if(!sess.length){const li=document.createElement('li');li.className='empty';li.textContent=sessNote||'Keine Sitzung aktiv.';ul.append(li)}
