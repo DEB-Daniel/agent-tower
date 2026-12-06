@@ -1,0 +1,55 @@
+import os
+
+import pytest
+from fastapi.testclient import TestClient
+from starlette.websockets import WebSocketDisconnect as Gone
+
+from agent_light.__main__ import ensure_token
+from agent_light.engine import Engine
+from agent_light.pairing import Pairing
+from agent_light.server import create_app
+
+KEY = "k" * 32
+
+
+def test_pairing_remembers_only_allowed_key(tmp_path):
+    f = tmp_path / "devices.json"
+    p = Pairing(str(f))
+    assert not p.check("agent-light-ab12", KEY, "192.168.1.9")
+    assert p.overview()["pending"] == [{"device": "agent-light-ab12", "ip": "192.168.1.9"}]
+    assert p.allow("agent-light-ab12")
+    assert p.check("agent-light-ab12", KEY)
+    assert not p.check("agent-light-ab12", "x" * 32)          # anderer Schlüssel: nein
+    assert Pairing(str(f)).check("agent-light-ab12", KEY)     # überlebt Neustart
+    assert KEY not in f.read_text()                            # nur Hash gespeichert
+
+
+def test_short_keys_are_rejected():
+    assert not Pairing().check("dev", "kurz")
+    assert Pairing().overview()["pending"] == []
+
+
+def test_device_pairing_over_websocket():
+    app = create_app(Engine(), token="geheim", tick_s=0, provider=None, repos=[], pairing=Pairing())
+    esp = TestClient(app, client=("192.168.1.50", 4000))
+    pc = TestClient(app, client=("127.0.0.1", 5000))
+    url = f"/ws?device=agent-light-ab12&key={KEY}"
+    with pytest.raises(Gone) as e, esp.websocket_connect(url) as ws:
+        ws.receive_text()
+    assert e.value.code == 4403
+    assert pc.get("/devices").json()["pending"][0]["device"] == "agent-light-ab12"
+    assert esp.post("/devices/allow", json={"device": "agent-light-ab12"}).status_code == 401  # nur vom PC
+    assert pc.post("/devices/allow", json={"device": "agent-light-ab12"}).json() == {"ok": True}
+    with esp.websocket_connect(url) as ws:
+        assert "light" in ws.receive_text()
+
+
+def test_ensure_token_writes_env_once(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("AGENT_LIGHT_TOKEN", raising=False)
+    (tmp_path / ".env").write_text("AGENT_LIGHT_TOKEN=\nOLLAMA_MODEL=qwen2.5:3b\n", encoding="utf-8")
+    t = ensure_token()
+    env = (tmp_path / ".env").read_text(encoding="utf-8")
+    assert len(t) == 16 and f"AGENT_LIGHT_TOKEN={t}" in env and "OLLAMA_MODEL=qwen2.5:3b" in env
+    assert env.count("AGENT_LIGHT_TOKEN=") == 1
+    assert ensure_token() == t and os.environ["AGENT_LIGHT_TOKEN"] == t

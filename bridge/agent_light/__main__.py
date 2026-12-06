@@ -1,8 +1,10 @@
 """Start: python -m agent_light  (Umgebungsvariablen: AGENT_LIGHT_HOST, AGENT_LIGHT_PORT, AGENT_LIGHT_TOKEN)"""
 import os
+import secrets
 
 import uvicorn
 
+from .discovery import local_ip
 from .server import create_app
 
 
@@ -17,16 +19,38 @@ def load_env(path: str = ".env") -> None:
             os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
 
 
+def ensure_token(path: str = ".env") -> str:
+    """Ohne Token erzeugt die Bridge selbst eins und merkt es sich in .env.
+
+    Das Token brauchen nur Geräte im WLAN, die per config.h verbunden werden.
+    Auf dem PC selbst (Hooks, Simulator, Skripte) und für gekoppelte Geräte nicht.
+    """
+    token = os.environ.get("AGENT_LIGHT_TOKEN", "")
+    if token:
+        return token
+    token = secrets.token_hex(8)
+    lines = open(path, encoding="utf-8").read().splitlines() if os.path.exists(path) else []
+    lines = [ln for ln in lines if not ln.strip().startswith("AGENT_LIGHT_TOKEN=")]
+    lines.append(f"AGENT_LIGHT_TOKEN={token}            # automatisch erzeugt")
+    with open(path, "w", encoding="utf-8") as f:
+        f.write("\n".join(lines) + "\n")
+    os.environ["AGENT_LIGHT_TOKEN"] = token
+    print("Neues Token erzeugt und in .env gespeichert.")
+    return token
+
+
 def main() -> None:
     load_env()
-    token = os.environ.get("AGENT_LIGHT_TOKEN", "")
-    # Ohne Token nur auf diesem PC erreichbar. Fürs ESP-Gerät im WLAN braucht es ein Token.
-    host = os.environ.get("AGENT_LIGHT_HOST", "0.0.0.0" if token else "127.0.0.1")
-    if host != "127.0.0.1" and not token:
-        print("WARNUNG: Bridge ist ohne AGENT_LIGHT_TOKEN im ganzen Netz offen!")
-    elif not token:
-        print("Hinweis: nur lokal erreichbar. Für das ESP-Gerät AGENT_LIGHT_TOKEN in .env setzen.")
-    uvicorn.run(create_app(), host=host, port=int(os.environ.get("AGENT_LIGHT_PORT", "8787")))
+    token = ensure_token()
+    host = os.environ.get("AGENT_LIGHT_HOST", "0.0.0.0")
+    port = int(os.environ.get("AGENT_LIGHT_PORT", "8787"))
+    lan = host != "127.0.0.1"
+    print(f"\nAgent Light Bridge: http://localhost:{port}")
+    if lan:
+        print(f"Im WLAN unter {local_ip()}:{port}. Gerät mit config.h: BRIDGE_TOKEN \"{token}\"")
+        print("Windows fragt evtl. nach der Firewall: „Private Netzwerke“ erlauben.\n")
+    os.environ.setdefault("AGENT_LIGHT_DEVICES", "devices.json")
+    uvicorn.run(create_app(token=token, announce_port=port if lan else None), host=host, port=port)
 
 
 if __name__ == "__main__":

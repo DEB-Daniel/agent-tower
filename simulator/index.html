@@ -29,6 +29,7 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--lila);outline-
 #log li{display:grid;grid-template-columns:auto 12px minmax(0,1fr);gap:8px;align-items:center;padding:4px 0;border-bottom:1px solid var(--line)}
 #log time{color:var(--mut);font-variant-numeric:tabular-nums}
 #log b{width:12px;height:12px;border-radius:50%;display:block}
+#pair{display:none;margin-top:12px;padding:10px 14px;border-radius:10px;border:2px solid var(--l2);font-size:15px;align-items:center;gap:12px;flex-wrap:wrap}
 #banner{display:none;margin-top:12px;padding:10px 14px;border-radius:10px;background:#1d1626;border:1px solid #3b2a55;font-size:14px}
 a{color:var(--l2)}
 @media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}}
@@ -36,6 +37,7 @@ a{color:var(--l2)}
 <header><h1>Agent Light</h1><span id="conn" class="mut">verbinde…</span></header>
 <div class="mut">Zeigt genau das, was die LED neben deinem Monitor zeigen würde.</div>
 <div id="banner">Ohne Bridge: Die Lichtlogik läuft hier direkt im Browser. Probier die Knöpfe oder spiel die Demo ab. Für echte Claude-Code-Sitzungen die Bridge starten, siehe <a href="https://github.com/DEB-Daniel/agent-tower#schnellstart">Schnellstart</a>.</div>
+<div id="pair" role="status"></div>
 <div class="grid">
  <div class="stage"><div id="led"></div><div id="strip"></div><div id="state"></div><div id="reason"></div></div>
  <div class="panel">
@@ -43,7 +45,7 @@ a{color:var(--l2)}
   <div class="row"><button id="demoBtn" class="pri">Demo abspielen (30 s)</button><button id="btn" title="Klick: quittieren. 2 s halten: Fokus-Modus">Taster</button></div>
   <div class="row" id="demo"></div>
   <label class="mut small" for="mode">Hardware</label>
-  <div class="row"><select id="mode"><option value="single">1 RGB-LED</option><option value="split">Streifen, geteilt: Agent | Build</option><option value="segments">Streifen, ein Abschnitt pro Agent</option></select></div>
+  <div class="row"><select id="mode"><option value="single">1 RGB-LED</option><option value="split" selected>LED-Ring, geteilt: Agent | Build</option><option value="segments">LED-Ring, ein Abschnitt pro Agent</option></select></div>
   <h2>Was passiert gerade</h2><ul id="log"></ul>
  </div>
 </div>
@@ -115,6 +117,18 @@ function connect(){
  ws.onmessage=e=>{const f=JSON.parse(e.data);if(f.type==='frame')setFrame(f)};
 }
 connect();
+
+// ---- Neues Gerät koppeln (nur mit Bridge auf diesem PC) ----
+async function checkDevices(){
+ if(offline||!everConnected)return;
+ try{const d=await (await fetch('/devices',{headers:auth})).json();const box=$('pair');
+  if(!d.pending||!d.pending.length){box.style.display='none';return}
+  const p=d.pending[0];box.style.display='flex';
+  box.innerHTML=`<span>Neues Gerät <b>${p.device.replace(/[^\w-]/g,'')}</b> möchte sich verbinden.</span><button class="pri" id="allow">Erlauben</button>`;
+  $('allow').onclick=()=>fetch('/devices/allow',{method:'POST',headers:{'Content-Type':'application/json',...auth},body:JSON.stringify({device:p.device})}).then(checkDevices);
+ }catch(e){}
+}
+setInterval(checkDevices,3000);
 
 function send(path,body){if(offline)return;fetch(path,{method:'POST',headers:{'Content-Type':'application/json',...auth},body:JSON.stringify(body)})}
 let ac=null;function beep(kind){try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=kind==='alarm'?440:1320;g.gain.value=.04;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+(kind==='alarm'?.3:.08))}catch(e){}}
