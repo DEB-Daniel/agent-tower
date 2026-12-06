@@ -68,7 +68,7 @@ a{color:var(--l2)}
 <div class="card"><h3>Quellen</h3><p><b>Claude Code</b> meldet sich über <i>Hooks</i>: bei jedem Schritt schickt es eine kleine Nachricht an <code>localhost:8787/hooks/claude</code>. <b>GitHub</b> fragt die Bridge alle 30–90 s selbst ab. Dazu kommt der <b>Taster</b> am Gerät.</p></div>
 <div class="card"><h3>Bridge (Gehirn)</h3><p>Merkt sich pro Agent und pro Repo den Zustand. Jeder Zustand hat eine Priorität, der wichtigste gewinnt. Zustände laufen nach einer Zeit ab. Ordner <code>bridge/</code>.</p></div>
 <div class="card"><h3>KI-Analyse</h3><p>Nur bei rotem Build: Log holen, auf die wichtigen Zeilen kürzen, lokale KI (Ollama) fragt nach Ursache und Fix, Antwort in festem Format. Ergebnis aufs Licht und optional nach Discord.</p></div>
-<div class="card"><h3>Anzeige</h3><p><b>ESP32-C3</b> (oder ESP8266) hält eine WebSocket-Verbindung zur Bridge und rendert die Animation selbst. Der <b>Simulator</b> im Browser macht genau dasselbe, damit wir ohne Hardware testen können.</p></div>
+<div class="card"><h3>Anzeige</h3><p><b>ESP32-C3</b> (oder ESP8266) findet die Bridge im WLAN von selbst (mDNS), hält eine WebSocket-Verbindung und rendert die Animation selbst. Neue Geräte koppelst du mit einem Klick. Der <b>Simulator</b> im Browser macht genau dasselbe, damit wir ohne Hardware testen können.</p></div>
 </div>
 <p class="mut" style="margin-top:14px">Warum rechnet nicht der ESP selbst? Er hat zu wenig Speicher für verschlüsselte Verbindungen zu GitHub, Discord oder einer KI. Und Schlüssel gehören nicht auf ein Gerät, das man herumreicht.</p>
 </div></section>
@@ -92,14 +92,11 @@ a{color:var(--l2)}
 <section class="band" id="start"><div class="w">
 <h2>Selbst starten in 5 Minuten</h2>
 <ol class="steps">
-<li>Repo holen und Bridge starten:<pre>git clone https://github.com/DEB-Daniel/agent-tower
-cd agent-tower/bridge
-pip install -r requirements.txt
-python -m agent_light</pre></li>
-<li>Browser auf <code>http://localhost:8787</code>, „Demo abspielen“ klicken (oder ohne Installation: <a href="simulator/">Live-Demo</a>). Die LED im Simulator erzählt den ganzen Ablauf.</li>
-<li>Claude Code verbinden (optional, braucht ein Claude-Abo): <code>python -m agent_light.install_hooks</code>. Ab jetzt reagiert der Simulator auf deine echten Claude-Sitzungen. Ohne Claude steuert jedes Skript das Licht über <code>POST /events</code>.</li>
-<li>KI kostenlos: <a href="https://ollama.com">Ollama</a> installieren, <code>ollama pull qwen2.5:7b</code>. In <code>.env</code> dein Repo bei <code>AGENT_LIGHT_REPOS</code> eintragen.</li>
-<li>Hardware (später): <code>firmware/src/config.example.h</code> → <code>config.h</code>, WLAN, PC-IP und Token eintragen, dann <code>pio run -e esp32c3 -t upload</code>.</li>
+<li>Nur schauen: <a href="simulator/">Live-Demo</a> öffnen, „Demo abspielen“ klicken. Ohne Installation.</li>
+<li>Selbst laufen lassen: <a href="https://www.python.org/downloads/">Python 3.11+</a> installieren, Repo als <a href="https://github.com/DEB-Daniel/agent-tower/archive/refs/heads/main.zip">ZIP</a> laden und entpacken. <b>Windows:</b> <code>start.bat</code> doppelklicken, <b>Linux/macOS:</b> <code>sh start.sh</code>. Beim ersten Mal wird alles eingerichtet, dann öffnet sich der Simulator.</li>
+<li>Claude Code verbinden (optional, braucht ein Claude-Abo): <code>python -m agent_light.install_hooks</code> im Ordner <code>bridge/</code>. Ohne Claude steuert jedes Skript das Licht über <code>POST /events</code>.</li>
+<li>KI kostenlos: <a href="https://ollama.com">Ollama</a> installieren, <code>ollama pull qwen2.5:7b</code>. In <code>bridge/.env</code> dein Repo bei <code>AGENT_LIGHT_REPOS</code> eintragen.</li>
+<li>Hardware: ESP32-C3 per USB anstecken, auf der <a href="flash/">Flash-Seite</a> Firmware aufspielen und WLAN eintragen, im Simulator auf „Erlauben“ klicken. Kein Token, keine IP abtippen.</li>
 </ol>
 </div></section>
 
@@ -119,7 +116,8 @@ python -m agent_light</pre></li>
 <tr><td>Firmware auf echtem ESP32-C3 mit LED-Ring testen</td><td>baut in der CI, Test mit Hardware folgt</td></tr>
 <tr><td>Flashen im Browser, WLAN-Eingabe, Koppeln per Klick</td><td>fertig, Test mit Hardware folgt</td></tr>
 <tr><td>KI mit echtem Ollama-Modell</td><td>auf Laptop getestet, wird verbessert</td></tr>
-<tr><td>Lern-Notebooks mit Lückencode</td><td>2 von 4 fertig</td></tr>
+<tr><td>Lern-Notebooks mit Lückencode</td><td>alle 4 fertig</td></tr>
+<tr><td>Gehäuse und Diffusor (3D-Druck)</td><td>offen</td></tr>
 </tbody></table></div>
 <p class="mut">Alles mit Details: <a href="https://github.com/DEB-Daniel/agent-tower/issues">Issues auf GitHub</a>.</p>
 </div></section>
