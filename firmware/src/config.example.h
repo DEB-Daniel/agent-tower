@@ -1,10 +1,12 @@
 // Kopieren nach config.h und anpassen. config.h wird nicht committet.
+// Alles leer lassen geht auch: WLAN dann im Browser einrichten, Bridge wird automatisch
+// gesucht (mDNS) und das Gerät per Klick im Simulator gekoppelt.
 #pragma once
-#define WIFI_SSID      "MeinWLAN"
-#define WIFI_PASSWORD  "geheim"
-#define BRIDGE_HOST    "192.168.1.50"   // IP des PCs mit der Bridge
+#define WIFI_SSID      ""               // leer = im Browser einrichten (Improv)
+#define WIFI_PASSWORD  ""
+#define BRIDGE_HOST    ""               // leer = automatisch suchen, sonst IP des PCs
 #define BRIDGE_PORT    8787
-#define BRIDGE_TOKEN   ""               // = AGENT_LIGHT_TOKEN (nur Buchstaben und Ziffern)
+#define BRIDGE_TOKEN   ""               // leer = per Klick koppeln, sonst Token aus der Bridge
 
 // Pins (Standard: ESP32-C3 DevKit / ESP8266 D1 mini)
 #if defined(ESP32)

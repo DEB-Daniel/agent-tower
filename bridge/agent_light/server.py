@@ -43,6 +43,10 @@ def is_local(host: str) -> bool:
     return host in ("127.0.0.1", "::1", "localhost")
 
 
+def _hostname(host_header: str) -> str:
+    return urlparse(f"//{host_header}").hostname or ""
+
+
 class Utf8JSON(JSONResponse):
     """Mit charset, damit z. B. Windows PowerShell 5.1 Umlaute richtig zeigt."""
     media_type = "application/json; charset=utf-8"
@@ -196,7 +200,10 @@ def create_app(engine: Engine | None = None, token: str | None = None,
             return
         # Vom eigenen PC (Claude-Hooks, eigene Skripte) braucht es kein Token. Das Token schützt
         # nur gegen andere Geräte im WLAN. So muss niemand das Token in seine Shell exportieren.
-        if request is not None and is_local(request.client.host if request.client else ""):
+        # Zusätzlich muss der Host-Header localhost sein: sonst könnte eine fremde Webseite per
+        # DNS-Rebinding über den Browser auf diesem PC die Bridge steuern.
+        if (request is not None and is_local(request.client.host if request.client else "")
+                and is_local(_hostname(request.headers.get("host", "")))):
             return
         if not hmac.compare_digest((auth or "").encode(), f"Bearer {token}".encode()):
             raise HTTPException(401, "falsches oder fehlendes Token")
@@ -263,6 +270,8 @@ def create_app(engine: Engine | None = None, token: str | None = None,
         return {"frame": engine.frame(bump=False), "sources": engine.snapshot(),
                 "devices": list(hub.devices.values()), "last_analysis": analyst.last}
 
+    warned: set[str] = set()  # jedes wartende Gerät nur einmal im Log melden
+
     @app.websocket("/ws")
     async def ws(sock: WebSocket):
         # Simulator im Browser auf diesem PC: ohne Token, aber nur von der eigenen Seite (Origin),
@@ -275,9 +284,11 @@ def create_app(engine: Engine | None = None, token: str | None = None,
               or hmac.compare_digest(q.get("token", "").encode(), token.encode()))
         if not ok and q.get("device"):  # im Browser geflashtes Gerät: per Klick koppeln
             ok = pairing.check(q["device"], q.get("key", ""), sock.client.host if sock.client else "")
-            if not ok:
+            if not ok and q["device"] not in warned:
+                warned.add(q["device"])
                 log_.warning("Neues Gerät %s möchte sich verbinden: im Simulator auf „Erlauben“ klicken",
                              q["device"])
+            if not ok:
                 await sock.close(code=4403)
                 return
         if not ok:
@@ -295,7 +306,7 @@ def create_app(engine: Engine | None = None, token: str | None = None,
                 if not isinstance(msg, dict):
                     continue
                 if msg.get("type") == "hello":
-                    hub.devices[sock] = {k: msg.get(k) for k in ("device", "fw", "leds", "mode")}
+                    hub.devices[sock] = {k: msg.get(k) for k in ("device", "id", "fw", "leds", "mode")}
                 elif msg.get("type") == "button" and msg.get("press") in ("short", "long"):
                     engine.button(msg["press"])
                     await hub.push()

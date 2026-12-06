@@ -123,9 +123,13 @@ async function checkDevices(){
  if(offline||!everConnected)return;
  try{const d=await (await fetch('/devices',{headers:auth})).json();const box=$('pair');
   if(!d.pending||!d.pending.length){box.style.display='none';return}
-  const p=d.pending[0];box.style.display='flex';
-  box.innerHTML=`<span>Neues Gerät <b>${p.device.replace(/[^\w-]/g,'')}</b> möchte sich verbinden.</span><button class="pri" id="allow">Erlauben</button>`;
-  $('allow').onclick=()=>fetch('/devices/allow',{method:'POST',headers:{'Content-Type':'application/json',...auth},body:JSON.stringify({device:p.device})}).then(checkDevices);
+  const p=d.pending[0],name=p.device.replace(/[^\w-]/g,''),code=(p.code||'').replace(/[^\w]/g,'');box.style.display='flex';
+  const post=(path)=>fetch(path,{method:'POST',headers:{'Content-Type':'application/json',...auth},body:JSON.stringify({device:p.device})}).then(checkDevices);
+  if(p.conflict){
+   box.innerHTML=`<span>Zwei Geräte melden sich als <b>${name}</b>. Zur Sicherheit gesperrt.</span><button id="forget">Zurücksetzen</button>`;
+   $('forget').onclick=()=>post('/devices/forget');return}
+  box.innerHTML=`<span>${p.rekey?'Bekanntes Gerät mit neuem Schlüssel (neu geflasht?)':'Neues Gerät'} <b>${name}</b> möchte sich verbinden. Code <b>${code}</b> (steht auch im seriellen Monitor).</span><button class="pri" id="allow">Erlauben</button>`;
+  $('allow').onclick=()=>post('/devices/allow');
  }catch(e){}
 }
 setInterval(checkDevices,3000);

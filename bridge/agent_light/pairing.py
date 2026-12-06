@@ -34,24 +34,39 @@ class Pairing:
             self.path.write_text(json.dumps(self.paired, indent=2), encoding="utf-8")
 
     def check(self, device: str, key: str, ip: str = "") -> bool:
-        """True, wenn das Gerät gekoppelt ist. Sonst wird es als wartend vorgemerkt."""
-        if not device or len(key) < 16 or len(device) > 40:
+        """True, wenn das Gerät gekoppelt ist. Sonst wird es als wartend vorgemerkt.
+
+        Auch ein bekanntes Gerät mit neuem Schlüssel (z. B. nach dem Neu-Flashen) landet
+        wieder bei "wartend". Es gilt die erste Anfrage: meldet sich ein zweites Gerät
+        unter demselben Namen mit anderem Schlüssel, wird das als Konflikt markiert und
+        lässt sich nicht erlauben (Schutz gegen Geräte, die sich als deins ausgeben).
+        """
+        if not device or len(key) < 16 or len(device) > 40 or len(key) > 128:
             return False
+        h = _h(key)
         known = self.paired.get(device)
-        if known is not None:
-            return hmac.compare_digest(known, _h(key))
+        if known is not None and hmac.compare_digest(known, h):
+            return True
         # alte Anfragen (älter als 10 min) vergessen
         for d in [d for d, p in self.pending.items() if self.clock() - p["since"] > 600]:
             del self.pending[d]
-        if device not in self.pending and len(self.pending) >= 5:
+        p = self.pending.get(device)
+        if p is not None:
+            if not hmac.compare_digest(p["hash"], h):
+                p["conflict"] = True
+            return False
+        if len(self.pending) >= 5:
             return False  # nicht beliebig viele Anfragen sammeln
-        self.pending[device] = {"hash": _h(key), "ip": ip, "since": self.clock()}
+        self.pending[device] = {"hash": h, "ip": ip, "since": self.clock(),
+                                "code": key[:4].upper(), "rekey": known is not None,
+                                "conflict": False}
         return False
 
     def allow(self, device: str) -> bool:
-        p = self.pending.pop(device, None)
-        if not p:
+        p = self.pending.get(device)
+        if not p or p["conflict"]:
             return False
+        del self.pending[device]
         self.paired[device] = p["hash"]
         self._save()
         return True
@@ -63,4 +78,5 @@ class Pairing:
 
     def overview(self) -> dict:
         return {"paired": sorted(self.paired),
-                "pending": [{"device": d, "ip": p["ip"]} for d, p in self.pending.items()]}
+                "pending": [{"device": d, "ip": p["ip"], "code": p["code"], "rekey": p["rekey"],
+                             "conflict": p["conflict"]} for d, p in self.pending.items()]}
