@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import shutil
 import sys
 from pathlib import Path
@@ -54,9 +55,19 @@ def _ours(h: dict, url: str) -> bool:
 RELAY = Path(__file__).with_name("gemini_relay.py")
 
 
-def gemini_hook(python: str | None = None) -> dict:
-    return {"type": "command", "name": "agent-light", "timeout": 3000,
-            "command": f'"{python or sys.executable}" "{RELAY}"'}
+def gemini_url(url: str = URL) -> str:
+    """Bridge-Adresse für das Relay: /hooks/gemini statt /hooks/claude, 127.0.0.1 statt localhost."""
+    return url.replace("/hooks/claude", "/hooks/gemini").replace("//localhost", "//127.0.0.1")
+
+
+def gemini_hook(url: str = URL, python: str | None = None, windows: bool | None = None) -> dict:
+    cmd = f'"{python or sys.executable}" "{RELAY}" "{gemini_url(url)}"'
+    # Gemini CLI startet Hooks unter Windows über PowerShell: dort braucht ein Pfad in Anführungszeichen ein "&"
+    if windows is None:
+        windows = os.name == "nt"
+    if windows:
+        cmd = "& " + cmd
+    return {"type": "command", "name": "agent-light", "timeout": 3000, "command": cmd}
 
 
 def _ours_gemini(h: dict, url: str = "") -> bool:
@@ -67,7 +78,7 @@ def install(settings: dict, url: str = URL, gemini: bool = False) -> tuple[dict,
     """Trägt fehlende Hooks ein. Gibt (neue Einstellungen, Anzahl neu) zurück."""
     s = json.loads(json.dumps(settings))  # tiefe Kopie
     hooks = s.setdefault("hooks", {})
-    ours, new, evs = ((_ours_gemini, gemini_hook(), gemini_hooks.EVENTS) if gemini
+    ours, new, evs = ((_ours_gemini, gemini_hook(url), gemini_hooks.EVENTS) if gemini
                       else (_ours, hook(url), events()))
     added = 0
     for ev in evs:

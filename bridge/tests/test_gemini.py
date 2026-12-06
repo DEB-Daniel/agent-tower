@@ -32,7 +32,14 @@ def test_gemini_hook_endpoint_sets_own_source():
 
 
 def test_relay_prints_json_even_without_bridge(monkeypatch):
-    r = subprocess.run([sys.executable, gemini_relay.__file__], input=b'{"hook_event_name":"BeforeTool"}',
-                       capture_output=True, timeout=10,
-                       env={"AGENT_LIGHT_GEMINI_URL": "http://127.0.0.1:9/hooks/gemini"})
+    r = subprocess.run([sys.executable, gemini_relay.__file__, "http://127.0.0.1:9/hooks/gemini"],
+                       input=b'{"hook_event_name":"BeforeTool"}', capture_output=True, timeout=10)
     assert r.returncode == 0 and json.loads(r.stdout) == {}
+
+
+def test_gemini_command_quotes_paths_and_powershell():
+    from agent_light import install_hooks as ih
+    win = ih.gemini_hook("http://localhost:9000/hooks/claude", python=r"C:\Users\Max Muster\py.exe", windows=True)
+    assert win["command"].startswith('& "C:\\Users\\Max Muster\\py.exe" "')
+    assert win["command"].endswith('"http://127.0.0.1:9000/hooks/gemini"')
+    assert not ih.gemini_hook(windows=False)["command"].startswith("&")

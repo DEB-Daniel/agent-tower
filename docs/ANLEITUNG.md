@@ -51,7 +51,7 @@ Test: Claude Code starten, eine Aufgabe geben. Der Simulator wird lila gedimmt. 
 python -m agent_light.install_hooks --gemini
 ```
 
-Lila atmet dann, wenn Gemini um Erlaubnis für ein Werkzeug fragt. Beide Agenten gleichzeitig sind kein Problem, jeder bekommt eine eigene Quelle.
+Lila atmet dann, wenn Gemini um Erlaubnis für ein Werkzeug fragt. Brichst du die Frage mit Esc ab, meldet Gemini das nicht: Dann atmet das Licht weiter, bis du die nächste Aufgabe gibst oder kurz den Taster drückst. Beide Agenten gleichzeitig sind kein Problem, jeder bekommt eine eigene Quelle.
 
 **Bonus:** Claude soll dich selbst rufen können, wenn es eine Entscheidung braucht:
 
