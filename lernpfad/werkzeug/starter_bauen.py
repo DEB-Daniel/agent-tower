@@ -10,6 +10,7 @@ Alle Links auf andere Repos stehen nur hier in LINKS.
 """
 from __future__ import annotations
 
+import posixpath
 import re
 import shutil
 import sys
@@ -77,6 +78,32 @@ def kopieren(von: Path, nach: Path) -> None:
         shutil.copy2(von, nach)
 
 
+def ki_anleitung(ziel: Path) -> None:
+    """Übernimmt „Einen Agenten verbinden“ aus der Bauanleitung des Hauptrepos als eigene Seite."""
+    text = (QUELLE / "docs" / "ANLEITUNG.md").read_text(encoding="utf-8")
+    m = re.search(r"^## 2\. Einen Agenten verbinden.*?\n(.*?)(?=^## )", text, re.S | re.M)
+    if not m:
+        sys.exit("docs/ANLEITUNG.md hat sich geändert, ki_anleitung in starter_bauen.py nachziehen.")
+    teil = re.sub(r"^### ", "## ", m.group(1).strip(), flags=re.M)
+
+    def link(t: re.Match) -> str:
+        ziel_datei = t.group(2).split("#")[0]
+        if t.group(2).startswith(("http", "#")) or (ziel / "docs" / ziel_datei).exists():
+            return t.group(0)
+        return f"]({LINKS['{{HAUPTREPO}}']}/blob/main/{posixpath.normpath('docs/' + t.group(2))})"
+
+    teil = re.sub(r"\]\((([^)]+))\)", link, teil)
+    # Verweise auf andere Schritte der Bauanleitung zeigen auf die Hardware-Seite des Lern-Repos
+    teil = re.sub(r"\]\(#\d-hardware\)", "](02_HARDWARE.md)", teil)
+    kopf = ("# Dein KI-Tool verbinden\n\n"
+            "Optional. Damit reagiert das Licht auf deinen echten Agenten statt nur auf den Simulator. "
+            "Übernommen aus der [Bauanleitung]({HAUPTREPO}/blob/main/docs/ANLEITUNG.md) der fertigen Lösung.\n\n")
+    fuss = ("\n\nHakt etwas? [Probleme und Lösungen](04_PROBLEME.md) · "
+            "Zurück zu den [Ersten Schritten](01_ERSTE_SCHRITTE.md)\n")
+    (ziel / "docs" / "05_KI_VERBINDEN.md").write_text(
+        kopf.replace("{HAUPTREPO}", LINKS["{{HAUPTREPO}}"]) + teil + fuss, encoding="utf-8")
+
+
 def bauen_starter(ziel: Path, loesungen: Path | None) -> None:
     for alt in ["notebooks", "docs", "werkzeug", "bridge", "firmware", "simulator"]:
         shutil.rmtree(ziel / alt, ignore_errors=True)
@@ -113,6 +140,7 @@ def bauen_starter(ziel: Path, loesungen: Path | None) -> None:
                 nach.write_text(links(datei.read_text(encoding="utf-8")), encoding="utf-8")
             else:
                 shutil.copy2(datei, nach)
+    ki_anleitung(ziel)
     kopieren(LERNPFAD / "werkzeug" / "pruefen.py", ziel / "werkzeug" / "fortschritt.py")
     tmp = ziel / ".bau"
     bauen.bauen(tmp)
