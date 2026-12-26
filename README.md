@@ -21,7 +21,7 @@ Elektronik, Firmware, Web-Schnittstellen und KI in einem Projekt für zu Hause. 
 | Nur ausprobieren (Simulator, Notebooks) | 0 € | 2 bis 30 min |
 | Lokale KI-Fehleranalyse mit [Ollama](https://ollama.com) | 0 € | 15 min, ca. 2 bis 5 GB Download |
 | Echtes Licht: ESP32 + LED-Ring, [im Browser flashen](https://deb-daniel.github.io/Agent-Light/flash/) | ca. 15 bis 30 € | ein Abend + Lieferzeit |
-| Ein KI-Agent im Terminal: Claude Code, Gemini CLI oder Codex CLI (ChatGPT) | Claude/ChatGPT: Abo, Gemini CLI: kostenlos, **optional** | 2 min |
+| Ein KI-Agent im Terminal: Claude Code, Codex (ChatGPT) oder Antigravity (Gemini) | Claude/ChatGPT: Abo, Antigravity: kostenlos, **optional** | 5 min |
 
 Ohne Claude Code funktioniert alles andere trotzdem: Demo, Builds von GitHub, KI-Analyse, und jedes eigene Skript kann das Licht über `POST /events` steuern.
 
@@ -47,7 +47,7 @@ Gestaltungsregeln: Lila gehört nur dem Agenten. Bewegung heißt „läuft“, r
 
 ```
 Claude Code ─(Hook)──────┐
-Gemini/Codex ─(Hook)─────┤─► bridge/  (Python, läuft auf dem PC) ─WebSocket─► ESP32 + LED-Ring
+Codex/Gemini ─(Hook)─────┤─► bridge/  (Python, läuft auf dem PC) ─WebSocket─► ESP32 + LED-Ring
 GitHub Actions ─(Poll)───┘      ├─► KI-Analyse: Ollama lokal (kostenlos) / Gemini / OpenAI / Claude
                                 └─► simulator/  (Browser, gleiches Protokoll, zeigt die Erklärung)
 ```
@@ -81,11 +81,11 @@ uv run pytest                    # alle Tests
 
 Ohne uv geht auch `pip install -r bridge/requirements.txt` und `python -m agent_light` im Ordner `bridge/`.
 
-Claude Code verbinden: `uv run python -m agent_light.install_hooks` (ohne uv: venv aktivieren, dann `python -m …`) trägt die Hooks ein (deine Einstellungen bleiben erhalten). Ab jetzt leuchtet der Simulator, sobald Claude arbeitet oder dich fragt. Für die kostenlose [Gemini CLI](https://github.com/google-gemini/gemini-cli): `--gemini` anhängen, für [Codex CLI](https://developers.openai.com/codex/cli) (ChatGPT): `--codex`. Alle drei nutzen dieselbe Lichtsprache.
+KI-Tool verbinden: `verbinden.bat` doppelklicken (Linux/macOS: `sh verbinden.sh`). Das findet Claude Code, Codex (ChatGPT) und Antigravity (Gemini) auf deinem PC und trägt die Hooks ein, deine Einstellungen bleiben erhalten. Ab jetzt leuchtet der Simulator, sobald dein Agent arbeitet oder dich fragt. Schritt für Schritt für jedes Tool: [Bauanleitung, Schritt 2](docs/ANLEITUNG.md#2-einen-agenten-verbinden-optional).
 
 Mit Lampe im WLAN: Firmware [im Browser flashen](https://deb-daniel.github.io/Agent-Light/flash/), WLAN dort eintragen, im Simulator auf „Erlauben“ klicken. Die Lampe findet die Bridge von selbst, kein Token abtippen. Einstellungen wie Repos und KI-Anbieter stehen in `bridge/.env` (Vorlage: `.env.example`).
 
-Bonus: Claude kann das Licht auch selbst steuern, über MCP, eine Art Steckdose, mit der KI-Assistenten Werkzeuge benutzen. Den Befehl dafür (`claude mcp add …`) gibt `install_hooks` am Ende fertig aus, dann kann Claude dich mit lila Licht rufen, wenn es eine Entscheidung braucht.
+Bonus: Claude kann das Licht auch selbst steuern, über MCP, eine Art Steckdose, mit der KI-Assistenten Werkzeuge benutzen. Den Befehl dafür (`claude mcp add …`) gibt `verbinden.bat` am Ende fertig aus, dann kann Claude dich mit lila Licht rufen, wenn es eine Entscheidung braucht.
 
 Wie gut ist die KI? `uv run python -m agent_light.eval` legt ihr 20 typische Build-Fehler vor und zählt, wie oft sie die Ursache richtig erkennt. So lassen sich Modelle ehrlich vergleichen.
 

@@ -123,7 +123,7 @@ Jetzt weiß die Bridge von mehreren Agenten, aber die Lampe zeigt immer noch nur
 
 - **Zählen:** Kurz aufblitzen, einmal pro laufendem Agenten, alle paar Sekunden.
 - **Ring teilen:** Jeder Agent bekommt ein eigenes Stück vom Ring, der wartende atmet, die anderen laufen leise.
-- **Mehrere Werkzeuge:** Neben Claude auch ein anderes Werkzeug mit Hooks anbinden, zum Beispiel die Gemini CLI.
+- **Mehrere Werkzeuge:** Neben Claude auch ein anderes Werkzeug mit Hooks anbinden, das die Bridge noch nicht kennt. Codex und Antigravity sind schon eingebaut, zum Abschauen.
 - **Etwas ganz anderes:** Es muss nur zur Frage passen.
 
 Denk dabei an Notebook 1 und 5: Ein Signal ist nur gut, wenn man es sofort versteht und sich nicht daran gewöhnt. Teste deine Idee an einer anderen Person: Versteht sie ohne Erklärung, was die Lampe zeigt?
