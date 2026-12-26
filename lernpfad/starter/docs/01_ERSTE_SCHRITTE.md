@@ -104,7 +104,7 @@ Auf GitHub unter **Actions → Fortschritt** siehst du dann, wie viele Prüfunge
 
 Hast du Claude Code, Codex (ChatGPT) oder Antigravity (Gemini, mit Google-Konto kostenlos)? Dann reagiert das Licht auf deinen echten Agenten:
 
-1. KI-Tool installieren und einmal anmelden. Die Befehle stehen in der [Schritt-für-Schritt-Anleitung](https://github.com/DEB-Daniel/Agent-Light/blob/main/docs/ANLEITUNG.md#2-einen-agenten-verbinden-optional).
+1. KI-Tool installieren und einmal anmelden. Die Befehle für jedes Tool stehen in [Dein KI-Tool verbinden](05_KI_VERBINDEN.md).
 2. `start.bat` doppelklicken und offen lassen (Linux/macOS: `sh start.sh`).
 3. `verbinden.bat` doppelklicken (Linux/macOS: `sh verbinden.sh`). Es findet dein Tool und trägt die Hooks ein.
 4. KI-Tool neu starten. Nur bei Codex: einmal `/hooks` eingeben und die Hooks freigeben.
