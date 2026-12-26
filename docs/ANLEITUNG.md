@@ -342,7 +342,7 @@ Auf deinem Tisch steht jetzt ein Gerät, in dem Elektronik, Software und KI zusa
 | Nach dem Neu-Flashen kommt die Lampe nicht mehr rein | Normal: Sie hat einen neuen Schlüssel. Im Simulator erscheint sie wieder mit „Erlauben“. Vergleiche den Code mit dem im seriellen Monitor. |
 | Lampe hängt auf einer Farbe fest | Im Simulator „Licht zurücksetzen“ (Taste 0). Die Bridge vergisst dann alle Zustände. |
 | Simulator bleibt im „Browser-Modus“ | Bridge läuft nicht oder unter anderem Port. `start.bat` bzw. `start.sh` starten. |
-| Claude Code ändert das Licht nicht | Läuft die Bridge überhaupt? Sonst Claude Code nach `verbinden.bat` neu starten. Läuft sie auf einem anderen Port? Dann `--url` angeben. |
+| Dein KI-Tool ändert das Licht nicht | Siehe [Es leuchtet nicht?](#es-leuchtet-nicht) in Schritt 2. Läuft die Bridge auf einem anderen Port, `--url` angeben. |
 | Farben vertauscht | In `firmware/lampe.ini` ändern und neu hochladen. Ring oder Band: `farbfolge = RGB`. RGB-LED: `pin_rot`, `pin_gruen` und `pin_blau` passend eintragen. |
 | LED leuchtet gar nicht | Gemeinsame Anode statt Kathode? In `lampe.ini` `langes_bein = plus` eintragen und neu hochladen. |
 | KI-Analyse sehr langsam | Mit `qwen2.5:7b` in `.env` auf `qwen2.5:3b` wechseln oder Gemini-Gratiskontingent nutzen (`AGENT_LIGHT_LLM=gemini`). |

@@ -10,7 +10,7 @@ Ein Bausatz zum Selbermachen, gebaut von Studierenden im Studiengang **[Digital 
 
 <a href="https://deb-daniel.github.io/Agent-Light/"><img src="docs/img/lampe.webp" width="720" alt="Die Lampe leuchtet lila, solange der Agent arbeitet, und wird grün, wenn er fertig ist."></a>
 
-Lila atmet sie, wenn Claude Code auf deine Freigabe wartet. Rot blitzt sie, wenn auf GitHub ein automatischer Test deines Codes fehlschlägt (der „Build“), und eine KI auf deinem eigenen Rechner erklärt dir, warum (im Simulator).
+Lila atmet sie, wenn dein Agent auf deine Freigabe wartet. Rot blitzt sie, wenn auf GitHub ein automatischer Test deines Codes fehlschlägt (der „Build“), und eine KI auf deinem eigenen Rechner erklärt dir, warum (im Simulator).
 
 **[▶ Im Browser ausprobieren](https://deb-daniel.github.io/Agent-Light/simulator/)** (ohne Installation) · **[Projektseite](https://deb-daniel.github.io/Agent-Light/)** · **[Bauanleitung](docs/ANLEITUNG.md)** · **[Lern-Bausatz in 3 Stufen](https://github.com/DEB-Daniel/DEB-Agent-Light)** · [Notebooks](notebooks/)
 
@@ -23,7 +23,7 @@ Elektronik, Firmware, Web-Schnittstellen und KI in einem Projekt für zu Hause. 
 | Echtes Licht: ESP32 + LED-Ring, [im Browser flashen](https://deb-daniel.github.io/Agent-Light/flash/) | ca. 15 bis 30 € | ein Abend + Lieferzeit |
 | Ein KI-Agent im Terminal: Claude Code, Codex (ChatGPT) oder Antigravity (Gemini) | Claude/ChatGPT: Abo, Antigravity: kostenlos, **optional** | 5 min |
 
-Ohne Claude Code funktioniert alles andere trotzdem: Demo, Builds von GitHub, KI-Analyse, und jedes eigene Skript kann das Licht über `POST /events` steuern.
+Ohne KI-Agent funktioniert alles andere trotzdem: Demo, Builds von GitHub, KI-Analyse, und jedes eigene Skript kann das Licht über `POST /events` steuern.
 
 Gebaut mit KI: Das Projekt entsteht zusammen mit Claude Code, sichtbar in den Commits. Wie wir es gestalten: [Richtlinien](docs/GUIDELINES.md) · [Farben und Schrift](docs/brand/BRAND.md) · [Architektur-Canvas](docs/ARCHITECTURE_CANVAS.md).
 
